@@ -63,25 +63,39 @@ Copy `.env.example` to `.env` and update `SECRET_KEY` and your MySQL credentials
 
 ---
 
-## Render Deployment (Phase 12)
+## Railway Deployment (Phase 12)
 
-Render can host the Flask web service and a Redis-compatible Key Value service. Render's managed SQL database is PostgreSQL, so this setup uses Railway for MySQL. Render cannot use Railway's private hostname; it must connect through Railway's public TCP proxy.
+Run the Flask web service, MySQL, and Redis in the **same Railway project and environment**. The app can then use Railway's private network for database and rate-limiter connections; do not enable public TCP access for MySQL or Redis.
 
-1. In the Render Dashboard, create a **Web Service** from this GitHub repository. Set the build command to `pip install -r requirements.txt` and the start command to `gunicorn --bind 0.0.0.0:$PORT run:app`. Set the health check path to `/health`.
-2. Create a **Key Value** service in the same region. Copy its internal URL from **Connect → Internal** for the web service's `RATELIMIT_STORAGE_URI`.
-3. In Railway's MySQL service, open **Settings → Networking** and enable its **TCP Proxy/Public Access** for MySQL. Railway provides a public host and proxy port and a `MYSQL_PUBLIC_URL`. The public proxy may incur network egress charges. Do not use the Railway private hostname from Render.
-4. Configure `DB_HOST` and `DB_PORT` in Render from the host and port in Railway's `MYSQL_PUBLIC_URL`; set `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from Railway's `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD`.
-5. Before connecting over the public internet, confirm the MySQL server presents a trusted CA certificate and a hostname that can be verified. If Railway provides the CA certificate, add it under Render **Environment → Secret Files** as `mysql-ca.pem`, then set `DB_SSL_ENABLED=true` and `DB_SSL_CA=/etc/secrets/mysql-ca.pem`. The app verifies the certificate and server identity. A TCP proxy alone does not prove that TLS is enabled. Do not disable verification or run with plaintext database credentials; if Railway's MySQL deployment cannot provide verifiable TLS, move the app to Railway's private network or use a MySQL provider with documented verified TLS.
-6. Add `FLASK_ENV=production`, `SESSION_COOKIE_SECURE=true`, and `WTF_CSRF_ENABLED=true`. Set `SECRET_KEY` to a new random value of at least 32 characters. For first-time database setup, also set unique strong `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, and `SEED_USER_PASSWORD` values.
-7. Deploy. From the web service's **Shell** page (available for paid web services), run `python -m database.init_db` once. Alternatively, run it from a machine that can securely reach the external database. Then check `/health` and test HTTPS login, role access, database features, and rate limiting.
+1. In Railway, create a project and add a service from this GitHub repository (`Kayalvizhi-AL/libraspace`, branch `master`). Railway should detect the Python project from `requirements.txt`.
+2. Add **MySQL** and **Redis** services to the same project and environment. Name the services `MySQL` and `Redis` to match the references below.
+3. In the app service's settings, set the start command to `gunicorn --bind 0.0.0.0:$PORT run:app` and health check path to `/health`.
+4. In the app service's **Variables** tab, add these environment variables. Use Railway's reference-variable picker or the shown syntax:
 
-Never put production credentials or CA certificates in GitHub. Enter them through Render's environment-variable and secret-file settings. Generate a secret locally with:
+   | Variable | Value |
+   |---|---|
+   | `FLASK_ENV` | `production` |
+   | `SECRET_KEY` | A new random secret (at least 32 characters) |
+   | `SESSION_COOKIE_SECURE` | `true` |
+   | `WTF_CSRF_ENABLED` | `true` |
+   | `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
+   | `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
+   | `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
+   | `DB_USER` | `${{MySQL.MYSQLUSER}}` |
+   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `RATELIMIT_STORAGE_URI` | `${{Redis.REDIS_URL}}` |
+   | `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, `SEED_USER_PASSWORD` | Unique strong passwords for the first seed |
+
+5. Apply the staged variable changes and deploy the app. In the app service shell, run `python -m database.init_db` once to create the schema and seed initial accounts. Railway CLI users can run `railway ssh -s <app-service-name> -- python -m database.init_db` after linking the project and authenticating. Avoid rerunning the seed with defaults.
+6. In the app service's **Settings → Networking**, generate a public domain. Check `/health` and test HTTPS login, role access, catalogue/database features, and rate limiting.
+
+Keep MySQL and Redis on private networking. Never put production credentials in GitHub or commit a real `.env` file. Generate a secret locally with:
 
 ```powershell
 .\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Render does not provision the Railway MySQL database. Phase 12 remains in progress until all services, verified TLS, credentials, the public HTTPS URL, and smoke tests are confirmed. See Render's [Flask deployment](https://render.com/docs/deploy-flask), [Key Value](https://render.com/docs/key-value), and [secret files](https://render.com/docs/configure-environment-variables#secret-files), plus Railway's [MySQL](https://docs.railway.com/databases/mysql) and [TCP Proxy](https://docs.railway.com/networking/tcp-proxy) documentation.
+Railway's config-as-code is deprecated for newly created services, so use the dashboard's build/start and environment settings. Phase 12 remains in progress until the app is deployed, the public HTTPS domain is verified, and smoke tests pass. See Railway's [services](https://docs.railway.com/services), [MySQL](https://docs.railway.com/databases/mysql), [Redis](https://docs.railway.com/databases/redis), [variables](https://docs.railway.com/variables), and [SSH](https://docs.railway.com/cli/ssh) documentation.
 
 ---
 
@@ -98,4 +112,4 @@ Render does not provision the Railway MySQL database. Phase 12 remains in progre
 - [x] **Phase 9** – Advanced Features (Notifications, Analytics, Barcode, Recommendations)
 - [x] **Phase 10** – Security Audit & Multi-User Testing
 - [x] **Phase 11** – GitHub Preparation
-- [ ] **Phase 12** – Public HTTPS Cloud Deployment (Render selected; cloud setup pending)
+- [ ] **Phase 12** – Public HTTPS Cloud Deployment (Railway selected; cloud setup pending)
