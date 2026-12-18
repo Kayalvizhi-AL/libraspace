@@ -63,33 +63,24 @@ Copy `.env.example` to `.env` and update `SECRET_KEY` and your MySQL credentials
 
 ---
 
-## Railway Deployment (Phase 12)
+## Render Deployment (Phase 12)
 
-Railway's current setup is configured in the Railway dashboard. Create a project from this GitHub repository, then provision MySQL and Redis services. In the web service's settings, set the start command to `gunicorn --bind 0.0.0.0:$PORT run:app` and health check path to `/health`.
+Render can host the Flask web service and a Redis-compatible Key Value service. Render's managed SQL database is PostgreSQL, so LibraSpace also needs a MySQL database from an external provider that permits connections from Render and supports TLS. Keep services in the same region where possible.
 
-Set these variables on the web service using the provider's private/internal connection details where available:
+1. In the Render Dashboard, create a **Web Service** from this GitHub repository. Set the build command to `pip install -r requirements.txt` and the start command to `gunicorn --bind 0.0.0.0:$PORT run:app`. Set the health check path to `/health`.
+2. Create a **Key Value** service in the same region. Copy its internal URL from **Connect → Internal** for the web service's `RATELIMIT_STORAGE_URI`.
+3. Provision a TLS-enabled external MySQL database. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` on the web service. Allow connections from Render according to your database provider's network rules.
+4. Download the MySQL provider's CA certificate and add it under the web service's **Environment → Secret Files**, with filename `mysql-ca.pem`. Set `DB_SSL_ENABLED=true` and `DB_SSL_CA=/etc/secrets/mysql-ca.pem`; the connection code verifies both the certificate and server identity.
+5. Add `FLASK_ENV=production`, `SESSION_COOKIE_SECURE=true`, and `WTF_CSRF_ENABLED=true`. Set `SECRET_KEY` to a new random value of at least 32 characters. For first-time database setup, also set unique strong `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, and `SEED_USER_PASSWORD` values.
+6. Deploy. From the web service's **Shell** page (available for paid web services), run `python -m database.init_db` once. Alternatively, run it from a machine that can securely reach the external database. Then check `/health` and test HTTPS login, role access, database features, and rate limiting.
 
-| Variable | Value |
-|---|---|
-| `FLASK_ENV` | `production` |
-| `SECRET_KEY` | A newly generated random secret (at least 32 characters) |
-| `SESSION_COOKIE_SECURE` | `true` |
-| `WTF_CSRF_ENABLED` | `true` |
-| `RATELIMIT_STORAGE_URI` | Reference the Redis service's `REDIS_URL` |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Reference MySQL service variables `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, respectively |
-| `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, `SEED_USER_PASSWORD` | Unique strong passwords to use if applying the initial seed |
-
-Never put production credentials in GitHub or commit a real `.env` file. Configure these values in the hosting provider's secret/environment-variable settings.
-
-After confirming the MySQL service and variables are available, run `python -m database.init_db` once from the deployed service environment to create the schema and seed the initial accounts. Deploy the web service and wait for its `/health` check to pass; then test HTTPS login, role-based pages, MySQL-backed catalogue access, and rate limiting before sharing the URL.
-
-Dashboard instructions prepare the service but do not create cloud resources or deploy automatically. Phase 12 remains in progress until the database, Redis service, environment variables, public HTTPS URL, and smoke tests are confirmed.
-
-Generate a secret locally with:
+Never put production credentials or CA certificates in GitHub. Enter them through Render's environment-variable and secret-file settings. Generate a secret locally with:
 
 ```powershell
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
+
+Render configuration does not provision the external MySQL database or deploy automatically. Phase 12 remains in progress until all services, credentials, the public HTTPS URL, and smoke tests are confirmed. See Render's [Flask deployment](https://render.com/docs/deploy-flask), [Key Value](https://render.com/docs/key-value), and [secret files](https://render.com/docs/configure-environment-variables#secret-files) documentation.
 
 ---
 
@@ -106,4 +97,4 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 - [x] **Phase 9** – Advanced Features (Notifications, Analytics, Barcode, Recommendations)
 - [x] **Phase 10** – Security Audit & Multi-User Testing
 - [x] **Phase 11** – GitHub Preparation
-- [ ] **Phase 12** – Public HTTPS Cloud Deployment (configuration prepared; cloud setup pending)
+- [ ] **Phase 12** – Public HTTPS Cloud Deployment (Render selected; cloud setup pending)

@@ -19,6 +19,8 @@ def _db_params(db_name: str | None = None, include_db: bool = True) -> dict[str,
         password = cfg["DB_PASSWORD"]
         database = db_name or cfg["DB_NAME"]
         charset = cfg.get("DB_CHARSET", "utf8mb4")
+        ssl_enabled = cfg.get("DB_SSL_ENABLED", False)
+        ssl_ca = cfg.get("DB_SSL_CA")
     else:
         cfg_cls = get_config()
         host = cfg_cls.DB_HOST
@@ -27,6 +29,8 @@ def _db_params(db_name: str | None = None, include_db: bool = True) -> dict[str,
         password = cfg_cls.DB_PASSWORD
         database = db_name or cfg_cls.DB_NAME
         charset = cfg_cls.DB_CHARSET
+        ssl_enabled = cfg_cls.DB_SSL_ENABLED
+        ssl_ca = cfg_cls.DB_SSL_CA
 
     params: dict[str, Any] = {
         "host": host,
@@ -38,6 +42,14 @@ def _db_params(db_name: str | None = None, include_db: bool = True) -> dict[str,
         "autocommit": False,
         "connect_timeout": 10,
     }
+    if ssl_enabled:
+        if not ssl_ca:
+            raise RuntimeError("DB_SSL_CA must point to a trusted CA certificate when DB_SSL_ENABLED is true.")
+        params.update(
+            ssl_ca=ssl_ca,
+            ssl_verify_cert=True,
+            ssl_verify_identity=True,
+        )
     if include_db and database:
         params["database"] = database
     return params

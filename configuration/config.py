@@ -44,6 +44,8 @@ class BaseConfig:
     DB_USER = os.environ.get("DB_USER", "root")
     DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
     DB_CHARSET = "utf8mb4"
+    DB_SSL_ENABLED = _as_bool(os.environ.get("DB_SSL_ENABLED"), False)
+    DB_SSL_CA = os.environ.get("DB_SSL_CA") or None
 
     # Library Operational Defaults
     DEFAULT_MAX_BORROW_LIMIT = int(os.environ.get("DEFAULT_MAX_BORROW_LIMIT", 5))

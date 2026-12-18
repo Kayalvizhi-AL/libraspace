@@ -5,6 +5,7 @@ import pytest
 
 from app_factory import create_app
 from configuration.config import ProductionConfig
+from database.connection import _db_params
 from database.init_db import apply_schema, seed_initial_data
 
 
@@ -91,3 +92,18 @@ def test_production_rejects_placeholder_secret(monkeypatch):
     monkeypatch.setattr(ProductionConfig, "RATELIMIT_STORAGE_URI", "redis://localhost:6379/0")
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app("production")
+
+
+def test_mysql_tls_requires_ca_and_verifies_identity(security_app):
+    with security_app.app_context():
+        security_app.config["DB_SSL_ENABLED"] = True
+        security_app.config["DB_SSL_CA"] = None
+        with pytest.raises(RuntimeError, match="DB_SSL_CA"):
+            _db_params()
+
+        security_app.config["DB_SSL_CA"] = "/etc/secrets/mysql-ca.pem"
+        params = _db_params()
+
+    assert params["ssl_ca"] == "/etc/secrets/mysql-ca.pem"
+    assert params["ssl_verify_cert"] is True
+    assert params["ssl_verify_identity"] is True
