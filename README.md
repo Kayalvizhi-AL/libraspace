@@ -65,14 +65,15 @@ Copy `.env.example` to `.env` and update `SECRET_KEY` and your MySQL credentials
 
 ## Render Deployment (Phase 12)
 
-Render can host the Flask web service and a Redis-compatible Key Value service. Render's managed SQL database is PostgreSQL, so LibraSpace also needs a MySQL database from an external provider that permits connections from Render and supports TLS. Keep services in the same region where possible.
+Render can host the Flask web service and a Redis-compatible Key Value service. Render's managed SQL database is PostgreSQL, so this setup uses Railway for MySQL. Render cannot use Railway's private hostname; it must connect through Railway's public TCP proxy.
 
 1. In the Render Dashboard, create a **Web Service** from this GitHub repository. Set the build command to `pip install -r requirements.txt` and the start command to `gunicorn --bind 0.0.0.0:$PORT run:app`. Set the health check path to `/health`.
 2. Create a **Key Value** service in the same region. Copy its internal URL from **Connect → Internal** for the web service's `RATELIMIT_STORAGE_URI`.
-3. Provision a TLS-enabled external MySQL database. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` on the web service. Allow connections from Render according to your database provider's network rules.
-4. Download the MySQL provider's CA certificate and add it under the web service's **Environment → Secret Files**, with filename `mysql-ca.pem`. Set `DB_SSL_ENABLED=true` and `DB_SSL_CA=/etc/secrets/mysql-ca.pem`; the connection code verifies both the certificate and server identity.
-5. Add `FLASK_ENV=production`, `SESSION_COOKIE_SECURE=true`, and `WTF_CSRF_ENABLED=true`. Set `SECRET_KEY` to a new random value of at least 32 characters. For first-time database setup, also set unique strong `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, and `SEED_USER_PASSWORD` values.
-6. Deploy. From the web service's **Shell** page (available for paid web services), run `python -m database.init_db` once. Alternatively, run it from a machine that can securely reach the external database. Then check `/health` and test HTTPS login, role access, database features, and rate limiting.
+3. In Railway's MySQL service, open **Settings → Networking** and enable its **TCP Proxy/Public Access** for MySQL. Railway provides a public host and proxy port and a `MYSQL_PUBLIC_URL`. The public proxy may incur network egress charges. Do not use the Railway private hostname from Render.
+4. Configure `DB_HOST` and `DB_PORT` in Render from the host and port in Railway's `MYSQL_PUBLIC_URL`; set `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from Railway's `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD`.
+5. Before connecting over the public internet, confirm the MySQL server presents a trusted CA certificate and a hostname that can be verified. If Railway provides the CA certificate, add it under Render **Environment → Secret Files** as `mysql-ca.pem`, then set `DB_SSL_ENABLED=true` and `DB_SSL_CA=/etc/secrets/mysql-ca.pem`. The app verifies the certificate and server identity. A TCP proxy alone does not prove that TLS is enabled. Do not disable verification or run with plaintext database credentials; if Railway's MySQL deployment cannot provide verifiable TLS, move the app to Railway's private network or use a MySQL provider with documented verified TLS.
+6. Add `FLASK_ENV=production`, `SESSION_COOKIE_SECURE=true`, and `WTF_CSRF_ENABLED=true`. Set `SECRET_KEY` to a new random value of at least 32 characters. For first-time database setup, also set unique strong `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, and `SEED_USER_PASSWORD` values.
+7. Deploy. From the web service's **Shell** page (available for paid web services), run `python -m database.init_db` once. Alternatively, run it from a machine that can securely reach the external database. Then check `/health` and test HTTPS login, role access, database features, and rate limiting.
 
 Never put production credentials or CA certificates in GitHub. Enter them through Render's environment-variable and secret-file settings. Generate a secret locally with:
 
@@ -80,7 +81,7 @@ Never put production credentials or CA certificates in GitHub. Enter them throug
 .\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Render configuration does not provision the external MySQL database or deploy automatically. Phase 12 remains in progress until all services, credentials, the public HTTPS URL, and smoke tests are confirmed. See Render's [Flask deployment](https://render.com/docs/deploy-flask), [Key Value](https://render.com/docs/key-value), and [secret files](https://render.com/docs/configure-environment-variables#secret-files) documentation.
+Render does not provision the Railway MySQL database. Phase 12 remains in progress until all services, verified TLS, credentials, the public HTTPS URL, and smoke tests are confirmed. See Render's [Flask deployment](https://render.com/docs/deploy-flask), [Key Value](https://render.com/docs/key-value), and [secret files](https://render.com/docs/configure-environment-variables#secret-files), plus Railway's [MySQL](https://docs.railway.com/databases/mysql) and [TCP Proxy](https://docs.railway.com/networking/tcp-proxy) documentation.
 
 ---
 
