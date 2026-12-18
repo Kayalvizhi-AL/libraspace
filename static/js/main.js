@@ -23,6 +23,11 @@
   applyTheme(savedTheme);
 
   document.addEventListener("DOMContentLoaded", () => {
+    const sortSelect = document.getElementById("sortSelect");
+    if (sortSelect) {
+      sortSelect.addEventListener("change", () => sortSelect.form.submit());
+    }
+
     // Re-sync icons once DOM is ready
     applyTheme(localStorage.getItem(THEME_KEY) || "light");
 

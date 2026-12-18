@@ -63,17 +63,47 @@ Copy `.env.example` to `.env` and update `SECRET_KEY` and your MySQL credentials
 
 ---
 
+## Railway Deployment (Phase 12)
+
+The repository includes [railway.toml](./railway.toml) for the web service start command and `/health` check. Create a Railway project from this GitHub repository, then provision MySQL and Redis-compatible services.
+
+Set these variables on the web service using the provider's private/internal connection details where available:
+
+| Variable | Value |
+|---|---|
+| `FLASK_ENV` | `production` |
+| `SECRET_KEY` | A newly generated random secret (at least 32 characters) |
+| `SESSION_COOKIE_SECURE` | `true` |
+| `WTF_CSRF_ENABLED` | `true` |
+| `RATELIMIT_STORAGE_URI` | The shared Redis service URL |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Credentials for the provisioned MySQL database |
+| `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, `SEED_USER_PASSWORD` | Unique strong passwords to use if applying the initial seed |
+
+Never put production credentials in GitHub or commit a real `.env` file. Configure these values in the hosting provider's secret/environment-variable settings.
+
+After confirming the MySQL service and variables are available, run `python -m database.init_db` once from the deployed service environment to create the schema and seed the initial accounts. Deploy the web service and wait for its `/health` check to pass; then test HTTPS login, role-based pages, MySQL-backed catalogue access, and rate limiting before sharing the URL.
+
+Railway configuration prepares the service but does not create cloud resources or deploy automatically. Phase 12 remains in progress until the database, Redis service, environment variables, public HTTPS URL, and smoke tests are confirmed.
+
+Generate a secret locally with:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+---
+
 ## Development Progress Tracker
 
 - [x] **Phase 1** – Project Setup & Architecture
-- [ ] **Phase 2** – MySQL Database Schema & Connectivity
-- [ ] **Phase 3** – Frontend Design System, Landing Page, Login & Register
-- [ ] **Phase 4** – Authentication & Role-Based Access Control
-- [ ] **Phase 5** – Admin Dashboard
-- [ ] **Phase 6** – Staff Dashboard
-- [ ] **Phase 7** – User Dashboard & Book Discovery
-- [ ] **Phase 8** – Library Transactions (Issue, Return, Renew, Fines)
+- [x] **Phase 2** – MySQL Database Schema & Connectivity
+- [x] **Phase 3** – Frontend Design System, Landing Page, Login & Register
+- [x] **Phase 4** – Authentication & Role-Based Access Control
+- [x] **Phase 5** – Admin Dashboard
+- [x] **Phase 6** – Staff Dashboard
+- [x] **Phase 7** – User Dashboard & Book Discovery
+- [x] **Phase 8** – Library Transactions (Issue, Return, Renew, Fines)
 - [x] **Phase 9** – Advanced Features (Notifications, Analytics, Barcode, Recommendations)
 - [x] **Phase 10** – Security Audit & Multi-User Testing
 - [x] **Phase 11** – GitHub Preparation
-- [ ] **Phase 12** – Public HTTPS Cloud Deployment
+- [ ] **Phase 12** – Public HTTPS Cloud Deployment (configuration prepared; cloud setup pending)

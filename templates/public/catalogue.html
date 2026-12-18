@@ -84,7 +84,7 @@
 
             <div style="display:flex; align-items:center; gap:8px;">
               <label for="sortSelect" style="font-size:0.86rem; color:var(--text-secondary); font-weight:600;">Sort:</label>
-              <select id="sortSelect" name="sort" class="form-control" style="width:auto;" onchange="this.form.submit()">
+              <select id="sortSelect" name="sort" class="form-control" style="width:auto;">
                 <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Recently Added</option>
                 <option value="title_asc" {% if sort == 'title_asc' %}selected{% endif %}>Title (A–Z)</option>
                 <option value="author_asc" {% if sort == 'author_asc' %}selected{% endif %}>Author (A–Z)</option>

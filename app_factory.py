@@ -1,6 +1,7 @@
 """Flask application factory for LibraSpace."""
 
 import os
+import secrets
 from flask import Flask, flash, g, jsonify, redirect, render_template, request, url_for
 
 from configuration import get_config
@@ -36,10 +37,15 @@ def create_app(env_name: str | None = None) -> Flask:
 
     if app.config.get("ENV") == "production" or not app.config.get("DEBUG"):
         secret = app.config.get("SECRET_KEY", "")
-        if not secret or secret == "dev-only-change-before-production-key":
+        if (
+            not secret
+            or len(secret) < 32
+            or secret == "dev-only-change-before-production-key"
+            or secret.startswith("replace-with-")
+        ):
             if not app.config.get("TESTING"):
                 raise RuntimeError(
-                    "SECRET_KEY must be set to a strong random value in production."
+                    "SECRET_KEY must be set to a random value of at least 32 characters in production."
                 )
 
     csrf.init_app(app)
@@ -53,6 +59,7 @@ def create_app(env_name: str | None = None) -> Flask:
 
     @app.before_request
     def sync_logged_in_user():
+        g.csp_nonce = secrets.token_urlsafe(16)
         load_current_user()
 
     @app.context_processor
@@ -72,10 +79,13 @@ def create_app(env_name: str | None = None) -> Flask:
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if app.config.get("ENV") == "production" or not app.config.get("DEBUG"):
+            nonce = getattr(g, "csp_nonce", None)
+            if nonce is None:
+                nonce = secrets.token_urlsafe(16)
             response.headers.setdefault(
                 "Content-Security-Policy",
                 "default-src 'self'; "
-                "script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+                f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
                 "style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com 'unsafe-inline'; "
                 "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; "
                 "img-src 'self' data: https:; "

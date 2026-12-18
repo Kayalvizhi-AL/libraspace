@@ -108,7 +108,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ g.csp_nonce }}">
   (function () {
     const input = document.getElementById("scannerCodeInput");
     const btn = document.getElementById("lookupCodeBtn");

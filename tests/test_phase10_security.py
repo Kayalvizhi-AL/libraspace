@@ -1,6 +1,6 @@
 """Phase 10 security and multi-user authorization tests."""
 
-import os
+import re
 import pytest
 
 from app_factory import create_app
@@ -50,12 +50,20 @@ def test_csrf_and_security_headers(security_app):
     security_app.config["WTF_CSRF_ENABLED"] = True
     client = security_app.test_client()
     response = client.post("/logout")
+    security_app.config["WTF_CSRF_ENABLED"] = False
     assert response.status_code == 400
 
-    security_app.config["WTF_CSRF_ENABLED"] = False
     headers = client.get("/health")
     assert headers.headers["X-Content-Type-Options"] == "nosniff"
     assert headers.headers["X-Frame-Options"] == "SAMEORIGIN"
+
+
+def test_csp_nonce_allows_inline_scripts_safely(security_app):
+    response = security_app.test_client().get("/")
+    policy = response.headers["Content-Security-Policy"]
+    match = re.search(r'<script nonce="([^"]+)"', response.get_data(as_text=True))
+    assert match
+    assert f"'nonce-{match.group(1)}'" in policy
 
 
 def test_cross_user_notification_privacy(security_app):
@@ -75,4 +83,11 @@ def test_production_requires_shared_rate_limiter(monkeypatch):
     monkeypatch.setattr(ProductionConfig, "SECRET_KEY", "x" * 40)
     monkeypatch.setattr(ProductionConfig, "RATELIMIT_STORAGE_URI", "memory://")
     with pytest.raises(RuntimeError, match="shared RATELIMIT_STORAGE_URI"):
+        create_app("production")
+
+
+def test_production_rejects_placeholder_secret(monkeypatch):
+    monkeypatch.setattr(ProductionConfig, "SECRET_KEY", "replace-with-a-long-random-secret-key")
+    monkeypatch.setattr(ProductionConfig, "RATELIMIT_STORAGE_URI", "redis://localhost:6379/0")
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app("production")

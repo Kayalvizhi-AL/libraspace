@@ -143,7 +143,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ g.csp_nonce }}">
   (function () {
     const monthlyLabels = {{ monthly|map(attribute='label')|list|tojson }};
     const monthlyBorrows = {{ monthly|map(attribute='borrow_count')|list|tojson }};
