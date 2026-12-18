@@ -65,7 +65,7 @@ Copy `.env.example` to `.env` and update `SECRET_KEY` and your MySQL credentials
 
 ## Railway Deployment (Phase 12)
 
-The repository includes [railway.toml](./railway.toml) for the web service start command and `/health` check. Create a Railway project from this GitHub repository, then provision MySQL and Redis-compatible services.
+Railway's current setup is configured in the Railway dashboard. Create a project from this GitHub repository, then provision MySQL and Redis services. In the web service's settings, set the start command to `gunicorn --bind 0.0.0.0:$PORT run:app` and health check path to `/health`.
 
 Set these variables on the web service using the provider's private/internal connection details where available:
 
@@ -75,15 +75,15 @@ Set these variables on the web service using the provider's private/internal con
 | `SECRET_KEY` | A newly generated random secret (at least 32 characters) |
 | `SESSION_COOKIE_SECURE` | `true` |
 | `WTF_CSRF_ENABLED` | `true` |
-| `RATELIMIT_STORAGE_URI` | The shared Redis service URL |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Credentials for the provisioned MySQL database |
+| `RATELIMIT_STORAGE_URI` | Reference the Redis service's `REDIS_URL` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Reference MySQL service variables `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`, respectively |
 | `SEED_ADMIN_PASSWORD`, `SEED_STAFF_PASSWORD`, `SEED_USER_PASSWORD` | Unique strong passwords to use if applying the initial seed |
 
 Never put production credentials in GitHub or commit a real `.env` file. Configure these values in the hosting provider's secret/environment-variable settings.
 
 After confirming the MySQL service and variables are available, run `python -m database.init_db` once from the deployed service environment to create the schema and seed the initial accounts. Deploy the web service and wait for its `/health` check to pass; then test HTTPS login, role-based pages, MySQL-backed catalogue access, and rate limiting before sharing the URL.
 
-Railway configuration prepares the service but does not create cloud resources or deploy automatically. Phase 12 remains in progress until the database, Redis service, environment variables, public HTTPS URL, and smoke tests are confirmed.
+Dashboard instructions prepare the service but do not create cloud resources or deploy automatically. Phase 12 remains in progress until the database, Redis service, environment variables, public HTTPS URL, and smoke tests are confirmed.
 
 Generate a secret locally with:
 
