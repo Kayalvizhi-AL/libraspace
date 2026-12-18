@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} — LibraSpace{% endblock %}
+
+{% block layout %}
+  {% include "components/navbar.html" %}
+
+  <section class="section" style="padding-top:34px;">
+    <div class="container">
+      <div style="margin-bottom:22px;">
+        <a href="{{ url_for('public.catalogue') }}" class="btn btn-secondary btn-sm">
+          <i class="fa-solid fa-arrow-left"></i> Back to Catalogue
+        </a>
+      </div>
+
+      <div class="card book-detail-card">
+        <div class="book-detail-cover">
+          <img
+            src="{{ book.cover_image or url_for('static', filename='images/covers/default-cover.svg') }}"
+            alt="Cover of {{ book.title }}"
+          />
+        </div>
+
+        <div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px;">
+            <span class="badge badge-primary">{{ book.category_name }}</span>
+            {% if book.available_quantity > 0 %}
+              <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Available</span>
+            {% else %}
+              <span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Unavailable — Reserve Queue Open</span>
+            {% endif %}
+          </div>
+
+          <h1 style="margin:0 0 6px; font-size:2rem; font-weight:800;">{{ book.title }}</h1>
+          <p style="margin:0 0 18px; font-size:1.05rem; color:var(--text-secondary);">by <strong>{{ book.author }}</strong></p>
+
+          <p style="margin:0 0 20px; line-height:1.7; color:var(--text-secondary);">
+            {{ book.description or 'No description has been provided for this edition yet.' }}
+          </p>
+
+          <div class="meta-grid">
+            <div class="meta-item">
+              <span>ISBN</span>
+              <strong>{{ book.isbn }}</strong>
+            </div>
+            <div class="meta-item">
+              <span>Publisher</span>
+              <strong>{{ book.publisher or 'Not specified' }}</strong>
+            </div>
+            <div class="meta-item">
+              <span>Publication Year</span>
+              <strong>{{ book.publication_year or 'N/A' }}</strong>
+            </div>
+            <div class="meta-item">
+              <span>Shelf Location</span>
+              <strong>{{ book.shelf_location or 'General Stacks' }}</strong>
+            </div>
+            <div class="meta-item">
+              <span>Available Copies</span>
+              <strong>{{ book.available_quantity }} copies</strong>
+            </div>
+            <div class="meta-item">
+              <span>Total Copies</span>
+              <strong>{{ book.total_quantity }} copies</strong>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:12px;">
+            {% if session.get('user_id') %}
+              {% if book.available_quantity > 0 %}
+                <form method="post" action="{{ url_for('user.borrow_book', book_id=book.id) }}" data-loading>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Borrowing...">
+                    <i class="fa-solid fa-book-medical"></i> Borrow Book
+                  </button>
+                </form>
+              {% else %}
+                <form method="post" action="{{ url_for('user.reserve_book', book_id=book.id) }}" data-loading>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Reserving...">
+                    <i class="fa-solid fa-calendar-plus"></i> Reserve Book
+                  </button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('user.toggle_wishlist', book_id=book.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-secondary btn-lg">
+                  <i class="{% if in_wishlist %}fa-solid{% else %}fa-regular{% endif %} fa-bookmark"></i>
+                  {% if in_wishlist %}In Wishlist{% else %}Add to Wishlist{% endif %}
+                </button>
+              </form>
+            {% else %}
+              <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                {% if book.available_quantity > 0 %}Login to Borrow Book{% else %}Login to Reserve Book{% endif %}
+              </a>
+              <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">
+                <i class="fa-regular fa-bookmark"></i> Join to Save to Wishlist
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% include "components/footer.html" %}
+{% endblock %}

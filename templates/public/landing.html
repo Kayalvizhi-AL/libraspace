@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% from "components/book_card.html" import render_book_card %}
+
+{% block title %}LibraSpace — Every Book Opens a New World. Find Yours Here.{% endblock %}
+
+{% block layout %}
+  {% include "components/navbar.html" %}
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="container hero-grid">
+      <div>
+        <span class="hero-eyebrow">
+          <i class="fa-solid fa-sparkles"></i> Discover &bull; Borrow &bull; Learn
+        </span>
+        <h1 class="hero-title">
+          Every Book Opens a New World. <span class="highlight">Find Yours Here.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Your modern library, anytime, anywhere. Explore thousands of curated titles, check real-time shelf availability, reserve books instantly, and track due dates effortlessly.
+        </p>
+
+        <form action="{{ url_for('public.catalogue') }}" method="get" class="hero-search" role="search">
+          <i class="fa-solid fa-magnifying-glass" style="color:#8a92a6; margin-left:10px;"></i>
+          <input
+            type="text"
+            name="q"
+            placeholder="Search by book title, author, or ISBN..."
+            aria-label="Search books by title, author, or ISBN"
+          />
+          <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+        <div class="hero-cta">
+          <a href="{{ url_for('public.catalogue') }}" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-compass"></i> Explore Books
+          </a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg">
+            <i class="fa-solid fa-user-plus"></i> Join Library
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img src="{{ url_for('static', filename='images/hero-library.svg') }}" alt="LibraSpace modern reading room and book collection" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-Column Feature Strip (Matching Mockup) -->
+  <div class="container feature-strip-wrap">
+    <div class="feature-strip">
+      <div class="feature-strip-item">
+        <div class="feature-strip-icon"><i class="fa-solid fa-book-bookmark"></i></div>
+        <div>
+          <h3>Wide Collection of Books</h3>
+          <p>Computer science, science, fiction, history, and academic essentials.</p>
+        </div>
+      </div>
+      <div class="feature-strip-item">
+        <div class="feature-strip-icon"><i class="fa-solid fa-users"></i></div>
+        <div>
+          <h3>For Students, Staff &amp; Admin</h3>
+          <p>Role-based dashboards tailored for members, librarians, and admins.</p>
+        </div>
+      </div>
+      <div class="feature-strip-item">
+        <div class="feature-strip-icon"><i class="fa-solid fa-bolt"></i></div>
+        <div>
+          <h3>Easy &amp; Fast Access</h3>
+          <p>Live copy availability, instant reservations, and due-date reminders.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Featured Books -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Featured Books</h2>
+          <p class="section-desc">Curated highlights picked by LibraSpace librarians for readers and learners.</p>
+        </div>
+        <a href="{{ url_for('public.catalogue') }}" class="btn btn-secondary btn-sm">
+          View All <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      </div>
+
+      {% if featured_books %}
+        <div class="books-grid">
+          {% for book in featured_books %}
+            {{ render_book_card(book) }}
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="fa-solid fa-book"></i>
+          <h3>No featured books yet</h3>
+          <p style="color:var(--text-secondary);">Check back soon or browse the full catalogue.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Book Categories -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Explore by Category</h2>
+          <p class="section-desc">Jump straight into the subject or genre you are looking for.</p>
+        </div>
+        <a href="{{ url_for('public.catalogue') }}" class="btn btn-secondary btn-sm">Browse Catalogue</a>
+      </div>
+
+      <div class="categories-grid">
+        {% for cat in categories %}
+          <a href="{{ url_for('public.catalogue', category=cat.slug) }}" class="category-tile">
+            <span class="category-icon"><i class="fa-solid {{ cat.icon or 'fa-book' }}"></i></span>
+            <div>
+              <strong style="display:block; font-size:1rem;">{{ cat.name }}</strong>
+              <span style="font-size:0.84rem; color:var(--text-secondary);">{{ cat.book_count }} titles available</span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Popular & Recently Added Books -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Popular Books</h2>
+          <p class="section-desc">Most borrowed and highly requested books across the library.</p>
+        </div>
+        <a href="{{ url_for('public.catalogue', sort='popular') }}" class="btn btn-secondary btn-sm">Explore Popular</a>
+      </div>
+      <div class="books-grid" style="margin-bottom:56px;">
+        {% for book in popular_books %}
+          {{ render_book_card(book) }}
+        {% endfor %}
+      </div>
+
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Recently Added Books</h2>
+          <p class="section-desc">Fresh arrivals newly catalogued into LibraSpace.</p>
+        </div>
+        <a href="{{ url_for('public.catalogue', sort='newest') }}" class="btn btn-secondary btn-sm">See New Arrivals</a>
+      </div>
+      <div class="books-grid">
+        {% for book in recent_books %}
+          {{ render_book_card(book) }}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="section section-alt" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">How LibraSpace Works</h2>
+          <p class="section-desc">From discovery to return in four simple steps.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3 style="margin:0 0 8px; font-size:1.05rem;">Create Free Account</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">Register in seconds as a library member to unlock borrowing, reservations, and wishlists.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3 style="margin:0 0 8px; font-size:1.05rem;">Search &amp; Check Stock</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">Search by title, author, or ISBN and see live copy availability across all shelves.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3 style="margin:0 0 8px; font-size:1.05rem;">Borrow or Reserve</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">Request available books immediately or join the reservation queue when copies are out.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">4</div>
+          <h3 style="margin:0 0 8px; font-size:1.05rem;">Track &amp; Renew</h3>
+          <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">Stay ahead of due dates with dashboard alerts and renew eligible books on time.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About the Library -->
+  <section class="section" id="about-us">
+    <div class="container">
+      <div class="card" style="display:grid; grid-template-columns:1.25fr 0.75fr; gap:32px; align-items:center;">
+        <div>
+          <span class="badge badge-primary" style="margin-bottom:10px;">About LibraSpace</span>
+          <h2 class="section-title">Built for Reliable, Multi-User Library Operations</h2>
+          <p style="color:var(--text-secondary); margin:0 0 14px;">
+            LibraSpace replaces manual registers and disconnected spreadsheets with a centralized, real-time MySQL-backed platform. Every borrow, return, reservation, and fine calculation stays synchronized across students, library staff, and administrators simultaneously.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:18px;">
+            <div>
+              <strong style="font-size:1.45rem; color:var(--primary); display:block;">{{ library_stats.total_titles or 0 }}+</strong>
+              <span style="font-size:0.85rem; color:var(--text-secondary);">Catalogued Titles</span>
+            </div>
+            <div>
+              <strong style="font-size:1.45rem; color:var(--primary); display:block;">{{ library_stats.total_copies or 0 }}</strong>
+              <span style="font-size:0.85rem; color:var(--text-secondary);">Total Book Copies</span>
+            </div>
+            <div>
+              <strong style="font-size:1.45rem; color:var(--primary); display:block;">{{ library_stats.total_categories or 0 }}</strong>
+              <span style="font-size:0.85rem; color:var(--text-secondary);">Active Categories</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <img src="{{ url_for('static', filename='images/student-reader.svg') }}" alt="Reader exploring books in LibraSpace" style="margin:0 auto; max-width:260px;" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sample Testimonials (Explicitly Marked Sample Content) -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Community Voices</h2>
+          <p class="section-desc">Illustrative sample feedback showing how students and librarians use LibraSpace.</p>
+        </div>
+      </div>
+
+      <div class="testimonials-grid">
+        <div class="card">
+          <span class="sample-tag">Sample Testimonial</span>
+          <p style="margin:0 0 14px; color:var(--text-secondary);">"Checking if Clean Code is available before walking to the library saves me so much time between lectures."</p>
+          <strong>Kayalvizhi</strong> &middot; <span style="font-size:0.85rem; color:var(--text-muted);">Computer Science Student</span>
+        </div>
+        <div class="card">
+          <span class="sample-tag">Sample Testimonial</span>
+          <p style="margin:0 0 14px; color:var(--text-secondary);">"Issuing and returning books takes seconds with ISBN lookup, and overdue fines calculate automatically."</p>
+          <strong>Arjun</strong> &middot; <span style="font-size:0.85rem; color:var(--text-muted);">Circulation Librarian</span>
+        </div>
+        <div class="card">
+          <span class="sample-tag">Sample Testimonial</span>
+          <p style="margin:0 0 14px; color:var(--text-secondary);">"Monthly analytics and exportable reports give us instant visibility into popular categories and stock health."</p>
+          <strong>Library Admin Team</strong> &middot; <span style="font-size:0.85rem; color:var(--text-muted);">Central Library</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% include "components/footer.html" %}
+{% endblock %}

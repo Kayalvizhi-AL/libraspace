@@ -1,0 +1,97 @@
+{% extends "admin/layout.html" %}
+{% block title %}Borrowing Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Borrowing Management{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 14px;">Issue Book Directly</h3>
+    <form method="post" action="{{ url_for('admin.borrows') }}" class="form-grid-3" style="align-items:end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="issue" />
+      <div>
+        <label class="form-label">Member *</label>
+        <select name="user_id" class="form-control" required>
+          {% for m in members %}
+            {% if m.is_active %}
+              <option value="{{ m.id }}">{{ m.full_name }} ({{ m.member_code }})</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Book *</label>
+        <select name="book_id" class="form-control" required>
+          {% for b in books %}
+            {% if b.is_active and b.available_quantity > 0 %}
+              <option value="{{ b.id }}">{{ b.title }} ({{ b.available_quantity }} avail.)</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; gap:10px; align-items:end;">
+        <div style="flex:1;">
+          <label class="form-label">Notes</label>
+          <input type="text" name="notes" class="form-control" placeholder="Optional" />
+        </div>
+        <button type="submit" class="btn btn-primary">Issue Book</button>
+      </div>
+    </form>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin.borrows') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+    <a href="{{ url_for('admin.borrows', status='PENDING') }}" class="btn btn-sm {% if status_filter == 'PENDING' %}btn-primary{% else %}btn-secondary{% endif %}">Pending</a>
+    <a href="{{ url_for('admin.borrows', status='BORROWED') }}" class="btn btn-sm {% if status_filter == 'BORROWED' %}btn-primary{% else %}btn-secondary{% endif %}">Borrowed</a>
+    <a href="{{ url_for('admin.borrows', status='OVERDUE') }}" class="btn btn-sm {% if status_filter == 'OVERDUE' %}btn-primary{% else %}btn-secondary{% endif %}">Overdue</a>
+    <a href="{{ url_for('admin.borrows', status='RETURNED') }}" class="btn btn-sm {% if status_filter == 'RETURNED' %}btn-primary{% else %}btn-secondary{% endif %}">Returned</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Member</th>
+          <th>Book</th>
+          <th>Issue / Due</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in borrows_list %}
+          <tr>
+            <td><code>{{ r.borrow_code }}</code></td>
+            <td><strong>{{ r.user_name }}</strong><br /><small style="color:var(--text-muted);">{{ r.member_code }}</small></td>
+            <td><strong>{{ r.book_title }}</strong><br /><small style="color:var(--text-muted);">{{ r.isbn }}</small></td>
+            <td>
+              <small>Issued: {{ r.issue_date or 'Pending' }}</small><br />
+              <small>Due: {{ r.due_date or '—' }}</small>
+            </td>
+            <td>
+              {% if r.status == 'BORROWED' %}<span class="badge badge-primary">Borrowed</span>
+              {% elif r.status == 'OVERDUE' %}<span class="badge badge-danger">Overdue</span>
+              {% elif r.status == 'PENDING' %}<span class="badge badge-warning">Pending</span>
+              {% elif r.status == 'RETURNED' %}<span class="badge badge-success">Returned</span>
+              {% else %}<span class="badge badge-info">{{ r.status }}</span>{% endif %}
+            </td>
+            <td>
+              {% if r.status == 'PENDING' %}
+                <form method="post" action="{{ url_for('admin.borrows') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="action" value="approve" />
+                  <input type="hidden" name="borrow_id" value="{{ r.id }}" />
+                  <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                </form>
+              {% else %}
+                <span style="color:var(--text-muted); font-size:0.84rem;">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; padding:24px;">No borrowing records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

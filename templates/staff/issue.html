@@ -1,0 +1,218 @@
+{% extends "staff/layout.html" %}
+{% block title %}Issue Book — Staff | LibraSpace{% endblock %}
+{% block page_title %}Issue Book &amp; Barcode Lookup{% endblock %}
+
+{% block staff_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 10px;"><i class="fa-solid fa-barcode"></i> Issue Book (Barcode / ISBN Scanner Support)</h3>
+    <p style="margin:0 0 16px; font-size:0.9rem; color:var(--text-secondary);">
+      Scan a book barcode or type an ISBN to auto-select the book, or choose directly from the dropdown.
+    </p>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+      <input
+        type="text"
+        id="scannerCodeInput"
+        class="form-control"
+        style="max-width:340px;"
+        placeholder="Scan Barcode or enter ISBN (e.g. LS-BK-1001 or 9780132350884)"
+      />
+      <button type="button" id="lookupCodeBtn" class="btn btn-secondary">
+        <i class="fa-solid fa-magnifying-glass"></i> Lookup Book
+      </button>
+      <button type="button" id="cameraScanBtn" class="btn btn-secondary">
+        <i class="fa-solid fa-camera"></i> Scan Camera
+      </button>
+      <span id="lookupStatus" style="align-self:center; font-size:0.88rem; color:var(--text-secondary);"></span>
+    </div>
+
+    <div id="cameraScanner" style="display:none; margin-bottom:16px;">
+      <video id="barcodeVideo" playsinline muted style="width:min(420px, 100%); aspect-ratio:4/3; border-radius:8px; background:#111;"></video>
+      <button type="button" id="stopCameraBtn" class="btn btn-secondary btn-sm" style="margin-left:8px;">Stop Camera</button>
+    </div>
+
+    <form method="post" action="{{ url_for('staff.issue') }}" class="form-grid-3" style="align-items:end;" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="issue" />
+      <input type="hidden" name="scan_code" id="hiddenScanCode" />
+
+      <div>
+        <label class="form-label">Select Member *</label>
+        <select name="user_id" class="form-control" required>
+          {% for m in members %}
+            <option value="{{ m.id }}">{{ m.full_name }} ({{ m.member_code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="form-label">Select Book *</label>
+        <select name="book_id" id="issueBookSelect" class="form-control" required>
+          <option value="">-- Choose available book --</option>
+          {% for b in books %}
+            <option value="{{ b.id }}">{{ b.title }} — {{ b.isbn }} ({{ b.available_quantity }} avail.)</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:end;">
+        <div style="flex:1;">
+          <label class="form-label">Notes</label>
+          <input type="text" name="notes" class="form-control" placeholder="Desk note (optional)" />
+        </div>
+        <button type="submit" class="btn btn-primary" data-loading-text="Issuing...">Issue Book</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 14px;">Pending Borrow Requests</h3>
+    {% if pending_requests %}
+      <div class="table-wrap" style="box-shadow:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Member</th>
+              <th>Book</th>
+              <th>Requested</th>
+              <th>Available</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pr in pending_requests %}
+              <tr>
+                <td><code>{{ pr.borrow_code }}</code></td>
+                <td>{{ pr.user_name }} ({{ pr.member_code }})</td>
+                <td>{{ pr.book_title }}</td>
+                <td>{{ pr.request_date }}</td>
+                <td>{{ pr.available_quantity }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('staff.issue') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="approve" />
+                    <input type="hidden" name="borrow_id" value="{{ pr.id }}" />
+                    <button type="submit" class="btn btn-primary btn-sm">Approve &amp; Issue</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; color:var(--text-muted);">No pending requests waiting.</p>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const input = document.getElementById("scannerCodeInput");
+    const btn = document.getElementById("lookupCodeBtn");
+    const select = document.getElementById("issueBookSelect");
+    const hiddenCode = document.getElementById("hiddenScanCode");
+    const status = document.getElementById("lookupStatus");
+
+    async function doLookup() {
+      const code = (input.value || "").trim();
+      if (!code) return;
+      hiddenCode.value = code;
+      status.textContent = "Looking up...";
+      try {
+        const res = await fetch(`{{ url_for('staff.api_lookup_code') }}?code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (res.ok && data.found) {
+          select.value = String(data.id);
+          status.textContent = `Found: ${data.title} (${data.available_quantity}/${data.total_quantity} available, Shelf ${data.shelf_location || 'General'})`;
+          status.style.color = "var(--success-text)";
+        } else {
+          status.textContent = data.message || "Book not found.";
+          status.style.color = "var(--danger-text)";
+        }
+      } catch (_err) {
+        status.textContent = "Lookup failed.";
+        status.style.color = "var(--danger-text)";
+      }
+    }
+
+    if (btn && input) {
+      btn.addEventListener("click", doLookup);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          doLookup();
+        }
+      });
+    }
+
+    const cameraBtn = document.getElementById("cameraScanBtn");
+    const cameraPanel = document.getElementById("cameraScanner");
+    const video = document.getElementById("barcodeVideo");
+    const stopBtn = document.getElementById("stopCameraBtn");
+    let cameraStream = null;
+    let detector = null;
+    let scanFrame = null;
+
+    async function stopCamera() {
+      if (scanFrame) cancelAnimationFrame(scanFrame);
+      scanFrame = null;
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      if (cameraPanel) cameraPanel.style.display = "none";
+    }
+
+    async function scanCameraFrame() {
+      if (!cameraStream || !detector || video.readyState < 2) {
+        scanFrame = requestAnimationFrame(scanCameraFrame);
+        return;
+      }
+      try {
+        const codes = await detector.detect(video);
+        if (codes && codes.length) {
+          input.value = codes[0].rawValue || "";
+          await stopCamera();
+          doLookup();
+          return;
+        }
+      } catch (_err) {
+        status.textContent = "Camera barcode detection failed.";
+        status.style.color = "var(--danger-text)";
+      }
+      scanFrame = requestAnimationFrame(scanCameraFrame);
+    }
+
+    if (cameraBtn) {
+      cameraBtn.addEventListener("click", async () => {
+        if (!("BarcodeDetector" in window)) {
+          status.textContent = "Camera barcode detection is not supported by this browser.";
+          status.style.color = "var(--danger-text)";
+          return;
+        }
+        try {
+          detector = new BarcodeDetector({ formats: ["code_128", "ean_13", "ean_8", "upc_a", "upc_e", "qr_code"] });
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+          });
+          video.srcObject = cameraStream;
+          await video.play();
+          cameraPanel.style.display = "block";
+          status.textContent = "Point the camera at a barcode...";
+          status.style.color = "var(--text-secondary)";
+          scanCameraFrame();
+        } catch (_err) {
+          status.textContent = "Camera access was blocked or unavailable.";
+          status.style.color = "var(--danger-text)";
+        }
+      });
+    }
+
+    if (stopBtn) stopBtn.addEventListener("click", stopCamera);
+  })();
+</script>
+{% endblock %}

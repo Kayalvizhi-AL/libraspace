@@ -1,0 +1,21 @@
+{% extends "user/layout.html" %}
+{% from "components/book_card.html" import render_book_card %}
+{% block title %}My Wishlist — LibraSpace{% endblock %}
+{% block page_title %}My Wishlist{% endblock %}
+
+{% block user_content %}
+  {% if wishlist_books %}
+    <div class="books-grid">
+      {% for book in wishlist_books %}
+        {{ render_book_card(book) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <i class="fa-regular fa-bookmark"></i>
+      <h3>Your wishlist is empty</h3>
+      <p style="color:var(--text-secondary); margin-bottom:18px;">Save books while browsing the catalogue to find them quickly later.</p>
+      <a href="{{ url_for('public.catalogue') }}" class="btn btn-primary btn-sm">Explore Books</a>
+    </div>
+  {% endif %}
+{% endblock %}

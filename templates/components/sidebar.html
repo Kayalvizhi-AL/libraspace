@@ -1,0 +1,16 @@
+<aside class="sidebar" id="dashboardSidebar" aria-label="Dashboard Navigation">
+  <a href="{{ url_for('public.landing') }}" class="brand-logo" style="color:#ffffff; padding:4px 8px;">
+    <span class="brand-icon"><i class="fa-solid fa-book-open"></i></span>
+    <span>LibraSpace</span>
+  </a>
+
+  <nav class="sidebar-nav">
+    {% block sidebar_items %}{% endblock %}
+  </nav>
+
+  <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:14px;">
+    <a href="{{ url_for('public.catalogue') }}" class="sidebar-link">
+      <i class="fa-solid fa-globe"></i> Public Catalogue
+    </a>
+  </div>
+</aside>

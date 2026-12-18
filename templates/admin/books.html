@@ -1,0 +1,157 @@
+{% extends "admin/layout.html" %}
+{% block title %}Book Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Book Management{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 14px;">Add New Book</h3>
+    <form method="post" action="{{ url_for('admin.books') }}" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="create" />
+
+      <div class="form-grid-3" style="margin-bottom:12px;">
+        <div>
+          <label class="form-label">Title *</label>
+          <input type="text" name="title" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">Author *</label>
+          <input type="text" name="author" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">ISBN *</label>
+          <input type="text" name="isbn" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">Barcode</label>
+          <input type="text" name="barcode" class="form-control" placeholder="Optional e.g. LS-BK-1011" />
+        </div>
+        <div>
+          <label class="form-label">Category *</label>
+          <select name="category_id" class="form-control" required>
+            {% for c in categories %}
+              <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Total Copies *</label>
+          <input type="number" name="total_quantity" class="form-control" value="5" min="0" required />
+        </div>
+        <div>
+          <label class="form-label">Publisher</label>
+          <input type="text" name="publisher" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Publication Year</label>
+          <input type="number" name="publication_year" class="form-control" min="1800" max="2030" />
+        </div>
+        <div>
+          <label class="form-label">Shelf Location</label>
+          <input type="text" name="shelf_location" class="form-control" placeholder="e.g. CS-B2" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.9rem;">
+          <input type="checkbox" name="is_featured" value="1" /> Feature on Landing Page
+        </label>
+        <button type="submit" class="btn btn-primary" data-loading-text="Saving...">
+          <i class="fa-solid fa-plus"></i> Add Book
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Search Filter -->
+  <form method="get" action="{{ url_for('admin.books') }}" style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+    <input type="text" name="q" value="{{ q }}" class="form-control" style="max-width:340px;" placeholder="Search by title, author, ISBN, or barcode..." />
+    <select name="category_id" class="form-control" style="max-width:220px;">
+      <option value="">All Categories</option>
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if selected_cat_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title &amp; Author</th>
+          <th>ISBN / Barcode</th>
+          <th>Category</th>
+          <th>Copies (Avail/Total)</th>
+          <th>Status</th>
+          <th>Edit Quantity / Info</th>
+          <th>Toggle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in books %}
+          <tr>
+            <td>
+              <strong>{{ b.title }}</strong><br />
+              <small style="color:var(--text-secondary);">{{ b.author }}</small>
+            </td>
+            <td>
+              <code>{{ b.isbn }}</code><br />
+              <small style="color:var(--text-muted);">{{ b.barcode or '—' }}</small>
+            </td>
+            <td>{{ b.category_name }}</td>
+            <td><strong>{{ b.available_quantity }}</strong> / {{ b.total_quantity }}</td>
+            <td>
+              {% if b.is_active %}
+                <span class="badge badge-success">Active</span>
+              {% else %}
+                <span class="badge badge-danger">Deactivated</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.books') }}" style="display:flex; gap:6px; align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="update" />
+                <input type="hidden" name="book_id" value="{{ b.id }}" />
+                <input type="hidden" name="title" value="{{ b.title }}" />
+                <input type="hidden" name="author" value="{{ b.author }}" />
+                <input type="hidden" name="isbn" value="{{ b.isbn }}" />
+                <input type="hidden" name="barcode" value="{{ b.barcode or '' }}" />
+                <input type="hidden" name="publisher" value="{{ b.publisher or '' }}" />
+                <input type="hidden" name="publication_year" value="{{ b.publication_year or '' }}" />
+                <input type="hidden" name="category_id" value="{{ b.category_id }}" />
+                <input type="hidden" name="description" value="{{ b.description or '' }}" />
+                <input type="hidden" name="shelf_location" value="{{ b.shelf_location or '' }}" />
+                {% if b.is_featured %}<input type="hidden" name="is_featured" value="1" />{% endif %}
+                <input type="number" name="total_quantity" value="{{ b.total_quantity }}" min="0" class="form-control" style="width:74px; padding:6px 8px;" aria-label="Total quantity" />
+                <button type="submit" class="btn btn-secondary btn-sm">Save Qty</button>
+              </form>
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.books') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="toggle" />
+                <input type="hidden" name="book_id" value="{{ b.id }}" />
+                <button
+                  type="submit"
+                  class="btn btn-sm {% if b.is_active %}btn-danger{% else %}btn-primary{% endif %}"
+                  data-confirm="Change active visibility for '{{ b.title }}'?"
+                  data-confirm-title="Confirm Book Status Change"
+                >
+                  {% if b.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; padding:28px;">No books found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "user/layout.html" %}
+{% block title %}My Reservations — LibraSpace{% endblock %}
+{% block page_title %}My Reservations{% endblock %}
+
+{% block user_content %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Book</th>
+          <th>Queue Position</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations_list %}
+          <tr>
+            <td><code>{{ r.reservation_code }}</code></td>
+            <td><strong>{{ r.title }}</strong><br /><small style="color:var(--text-secondary);">{{ r.author }}</small></td>
+            <td>#{{ r.queue_position }}</td>
+            <td>
+              {% if r.status == 'READY' %}<span class="badge badge-success">Ready for Pickup</span>
+              {% elif r.status == 'WAITING' %}<span class="badge badge-warning">Waiting in Queue</span>
+              {% else %}<span class="badge badge-primary">{{ r.status }}</span>{% endif %}
+            </td>
+            <td>
+              {% if r.status in ['WAITING', 'READY'] %}
+                <form method="post" action="{{ url_for('user.cancel_reservation', res_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Cancel reservation {{ r.reservation_code }}?">Cancel</button>
+                </form>
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; padding:28px;">You have no reservations yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "admin/layout.html" %}
+{% block title %}Fine Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Fine Management{% endblock %}
+
+{% block admin_content %}
+  <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin.fines') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+    <a href="{{ url_for('admin.fines', status='UNPAID') }}" class="btn btn-sm {% if status_filter == 'UNPAID' %}btn-primary{% else %}btn-secondary{% endif %}">Unpaid</a>
+    <a href="{{ url_for('admin.fines', status='PAID') }}" class="btn btn-sm {% if status_filter == 'PAID' %}btn-primary{% else %}btn-secondary{% endif %}">Paid</a>
+    <a href="{{ url_for('admin.fines', status='WAIVED') }}" class="btn btn-sm {% if status_filter == 'WAIVED' %}btn-primary{% else %}btn-secondary{% endif %}">Waived</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Borrow &amp; Book</th>
+          <th>Reason</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in fines_list %}
+          <tr>
+            <td><strong>{{ f.user_name }}</strong><br /><small style="color:var(--text-muted);">{{ f.user_email }}</small></td>
+            <td><code>{{ f.borrow_code }}</code><br /><small>{{ f.book_title }}</small></td>
+            <td>{{ f.reason }}</td>
+            <td><strong>{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(f.amount) }}</strong></td>
+            <td>
+              {% if f.status == 'PAID' %}<span class="badge badge-success">Paid</span>
+              {% elif f.status == 'WAIVED' %}<span class="badge badge-info">Waived</span>
+              {% else %}<span class="badge badge-danger">{{ f.status }}</span>{% endif %}
+            </td>
+            <td>
+              {% if f.status in ['UNPAID', 'PARTIAL'] %}
+                <div style="display:flex; gap:6px;">
+                  <form method="post" action="{{ url_for('admin.fines') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="fine_id" value="{{ f.id }}" />
+                    <input type="hidden" name="action" value="PAID" />
+                    <button type="submit" class="btn btn-primary btn-sm">Mark Paid</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin.fines') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="fine_id" value="{{ f.id }}" />
+                    <input type="hidden" name="action" value="WAIVED" />
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Waive this fine for {{ f.user_name }}?">Waive</button>
+                  </form>
+                </div>
+              {% else %}
+                <small style="color:var(--text-muted);">Settled {{ f.paid_at or '' }}</small>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; padding:24px;">No fines recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

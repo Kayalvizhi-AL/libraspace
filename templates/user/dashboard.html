@@ -1,0 +1,145 @@
+{% extends "user/layout.html" %}
+{% from "components/book_card.html" import render_book_card %}
+{% block title %}Student Dashboard — LibraSpace{% endblock %}
+{% block page_title %}Student Dashboard{% endblock %}
+
+{% block user_content %}
+  <!-- Welcome Hero Banner (Matching Mockup) -->
+  <div class="card" style="display:grid; grid-template-columns:1.35fr 0.65fr; gap:24px; align-items:center; margin-bottom:24px; background:linear-gradient(135deg, var(--bg-surface), var(--primary-soft));">
+    <div>
+      <h1 style="margin:0 0 6px; font-size:1.65rem; font-weight:800;">Welcome back, {{ user.full_name }}!</h1>
+      <p style="margin:0 0 18px; color:var(--text-secondary);">Explore, borrow and enjoy books across LibraSpace.</p>
+      <form action="{{ url_for('public.catalogue') }}" method="get" style="display:flex; gap:8px; max-width:480px;">
+        <input type="text" name="q" class="form-control" placeholder="Search for books by title, author, or ISBN..." />
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+      </form>
+    </div>
+    <div style="text-align:center;">
+      <img src="{{ url_for('static', filename='images/student-reader.svg') }}" alt="Student reading a book" style="margin:0 auto; max-width:190px;" />
+    </div>
+  </div>
+
+  <!-- Quick Access 4 Cards -->
+  <div class="kpi-grid">
+    <a href="{{ url_for('public.catalogue') }}" class="kpi-card">
+      <div>
+        <span class="kpi-label">Browse Books</span>
+        <div class="kpi-value" style="font-size:1.15rem; margin-top:6px;">Open Catalogue</div>
+      </div>
+      <div class="kpi-icon"><i class="fa-solid fa-book"></i></div>
+    </a>
+
+    <a href="{{ url_for('user.my_books') }}" class="kpi-card">
+      <div>
+        <span class="kpi-label">Currently Borrowed</span>
+        <div class="kpi-value">{{ stats.active_borrows }}</div>
+        <small style="color:var(--text-muted);">{{ stats.remaining_limit }} of {{ stats.borrow_limit }} slots left</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--success-bg); color:var(--success-text);"><i class="fa-solid fa-book-reader"></i></div>
+    </a>
+
+    <a href="{{ url_for('user.reservations') }}" class="kpi-card">
+      <div>
+        <span class="kpi-label">My Reservations</span>
+        <div class="kpi-value">{{ stats.active_reservations }}</div>
+        <small style="color:var(--text-muted);">{{ stats.wishlist_count }} in wishlist</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--warning-bg); color:var(--warning-text);"><i class="fa-solid fa-calendar-check"></i></div>
+    </a>
+
+    <a href="{{ url_for('user.profile') }}" class="kpi-card">
+      <div>
+        <span class="kpi-label">Unpaid Fines</span>
+        <div class="kpi-value">{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(stats.unpaid_fines or 0) }}</div>
+        <small style="color:var(--text-muted);">{{ stats.unread_notifications }} unread alerts</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--info-bg); color:var(--info-text);"><i class="fa-regular fa-user"></i></div>
+    </a>
+  </div>
+
+  <!-- Currently Borrowed & Upcoming Due Dates -->
+  <div class="dashboard-grid-2">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Currently Borrowed Books</h3>
+        <a href="{{ url_for('user.my_books') }}" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      {% if active_borrows %}
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          {% for b in active_borrows %}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+              <div>
+                <strong>{{ b.title }}</strong>
+                <div style="font-size:0.82rem; color:var(--text-secondary);">Code: <code>{{ b.borrow_code }}</code></div>
+              </div>
+              <div style="text-align:right;">
+                {% if b.status == 'OVERDUE' or (b.days_remaining is not none and b.days_remaining < 0) %}
+                  <span class="badge badge-danger">Overdue</span>
+                {% elif b.days_remaining is not none %}
+                  <span class="badge badge-success">Due in {{ b.days_remaining }} day(s)</span>
+                {% else %}
+                  <span class="badge badge-warning">{{ b.status }}</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin:0; color:var(--text-muted);">You have no books borrowed right now. Explore the catalogue to get started!</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Reservation Status</h3>
+        <a href="{{ url_for('user.reservations') }}" class="btn btn-secondary btn-sm">Manage</a>
+      </div>
+      {% if reservations %}
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          {% for r in reservations %}
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border);">
+              <div>
+                <strong>{{ r.title }}</strong>
+                <div style="font-size:0.82rem; color:var(--text-muted);">Queue #{{ r.queue_position }}</div>
+              </div>
+              <span class="badge {% if r.status == 'READY' %}badge-success{% elif r.status == 'WAITING' %}badge-warning{% else %}badge-primary{% endif %}">{{ r.status }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin:0; color:var(--text-muted);">No reservations placed yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recommended For You -->
+  <div style="margin-bottom:34px;">
+    <div class="section-header" style="margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0 0 4px; font-size:1.3rem;">Recommended For You</h2>
+        <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">Picked based on your reading interests and popular titles.</p>
+      </div>
+      <a href="{{ url_for('public.catalogue') }}" class="btn btn-secondary btn-sm">Browse All</a>
+    </div>
+    <div class="books-grid">
+      {% for book in recommended_books %}
+        {{ render_book_card(book) }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recently Added Books -->
+  <div>
+    <div class="section-header" style="margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0 0 4px; font-size:1.3rem;">Recently Added Books</h2>
+        <p style="margin:0; font-size:0.9rem; color:var(--text-secondary);">New arrivals available in LibraSpace.</p>
+      </div>
+    </div>
+    <div class="books-grid">
+      {% for book in recent_books %}
+        {{ render_book_card(book) }}
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

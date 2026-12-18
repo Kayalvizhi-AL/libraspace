@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Login — LibraSpace{% endblock %}
+
+{% block layout %}
+  {% include "components/navbar.html" %}
+
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-header">
+        <a href="{{ url_for('public.landing') }}" class="brand-logo">
+          <span class="brand-icon"><i class="fa-solid fa-book-open"></i></span>
+          <span>LibraSpace</span>
+        </a>
+        <h1>Log in to your account</h1>
+        <p>Access your personalized library dashboard</p>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.login') }}" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="next" value="{{ next_url or '' }}" />
+
+        <div class="form-group">
+          <label for="identifier" class="form-label">Email Address or Username</label>
+          <div class="input-icon-wrap">
+            <i class="fa-regular fa-envelope input-icon-left"></i>
+            <input
+              type="text"
+              id="identifier"
+              name="identifier"
+              value="{{ identifier or '' }}"
+              class="form-control"
+              placeholder="you@example.com or username"
+              required
+              autocomplete="username"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword" class="form-label">Password</label>
+          <div class="input-icon-wrap">
+            <i class="fa-solid fa-lock input-icon-left"></i>
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              class="form-control"
+              placeholder="Enter your password"
+              required
+              autocomplete="current-password"
+            />
+            <button type="button" class="password-toggle-btn" data-toggle-password="loginPassword" aria-label="Show or hide password">
+              <i class="fa-regular fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-row">
+          <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer; color:var(--text-secondary);">
+            <input type="checkbox" name="remember_me" value="1" />
+            <span>Remember Me</span>
+          </label>
+          <a href="{{ url_for('auth.forgot_password') }}" style="color:var(--primary); font-weight:600;">
+            Forgot Password?
+          </a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" data-loading-text="Signing in...">
+          Login
+        </button>
+      </form>
+
+      <div class="role-pills" aria-label="Supported Account Roles">
+        <div class="role-pill">
+          <i class="fa-solid fa-user-graduate"></i>
+          Student / User
+        </div>
+        <div class="role-pill">
+          <i class="fa-solid fa-id-badge"></i>
+          Library Staff
+        </div>
+        <div class="role-pill">
+          <i class="fa-solid fa-shield-halved"></i>
+          Admin
+        </div>
+      </div>
+
+      <p style="text-align:center; margin:20px 0 0; font-size:0.9rem; color:var(--text-secondary);">
+        Don&apos;t have an account?
+        <a href="{{ url_for('auth.register') }}" style="color:var(--primary); font-weight:700;">Register here</a>
+      </p>
+    </div>
+  </main>
+{% endblock %}

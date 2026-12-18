@@ -1,0 +1,42 @@
+{% extends "admin/layout.html" %}
+{% block title %}Activity Logs — Admin | LibraSpace{% endblock %}
+{% block page_title %}System Activity Logs{% endblock %}
+
+{% block admin_content %}
+  <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+    <a href="{{ url_for('admin.logs') }}" class="btn btn-sm {% if not role_filter %}btn-primary{% else %}btn-secondary{% endif %}">All Roles</a>
+    <a href="{{ url_for('admin.logs', role='ADMIN') }}" class="btn btn-sm {% if role_filter == 'ADMIN' %}btn-primary{% else %}btn-secondary{% endif %}">Admin</a>
+    <a href="{{ url_for('admin.logs', role='STAFF') }}" class="btn btn-sm {% if role_filter == 'STAFF' %}btn-primary{% else %}btn-secondary{% endif %}">Staff</a>
+    <a href="{{ url_for('admin.logs', role='USER') }}" class="btn btn-sm {% if role_filter == 'USER' %}btn-primary{% else %}btn-secondary{% endif %}">User</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Action</th>
+          <th>Actor</th>
+          <th>Description</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs_list %}
+          <tr>
+            <td style="white-space:nowrap;">{{ log.created_at }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>
+              <strong>{{ log.actor_name or 'System' }}</strong><br />
+              <small style="color:var(--text-muted);">{{ log.actor_role or 'ANON' }}</small>
+            </td>
+            <td>{{ log.description }}</td>
+            <td><code>{{ log.ip_address or '—' }}</code></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; padding:24px;">No activity logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "admin/layout.html" %}
+{% block title %}Reservation Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Reservation Management{% endblock %}
+
+{% block admin_content %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Member</th>
+          <th>Book</th>
+          <th>Queue</th>
+          <th>Status</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reservations_list %}
+          <tr>
+            <td><code>{{ r.reservation_code }}</code></td>
+            <td><strong>{{ r.user_name }}</strong><br /><small style="color:var(--text-muted);">{{ r.member_code }}</small></td>
+            <td><strong>{{ r.book_title }}</strong><br /><small style="color:var(--text-muted);">{{ r.available_quantity }} copies avail.</small></td>
+            <td>#{{ r.queue_position }}</td>
+            <td>
+              {% if r.status == 'READY' %}<span class="badge badge-success">Ready</span>
+              {% elif r.status == 'WAITING' %}<span class="badge badge-warning">Waiting</span>
+              {% elif r.status == 'FULFILLED' %}<span class="badge badge-primary">Fulfilled</span>
+              {% else %}<span class="badge badge-danger">{{ r.status }}</span>{% endif %}
+            </td>
+            <td>
+              {% if r.status in ['WAITING', 'READY'] %}
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  {% if r.status == 'WAITING' %}
+                    <form method="post" action="{{ url_for('admin.reservations') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="reservation_id" value="{{ r.id }}" />
+                      <input type="hidden" name="status" value="READY" />
+                      <button type="submit" class="btn btn-primary btn-sm">Mark Ready</button>
+                    </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('admin.reservations') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="reservation_id" value="{{ r.id }}" />
+                    <input type="hidden" name="status" value="CANCELLED" />
+                    <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Cancel reservation {{ r.reservation_code }}?">Cancel</button>
+                  </form>
+                </div>
+              {% else %}
+                <span style="color:var(--text-muted);">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; padding:24px;">No reservations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

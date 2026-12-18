@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0B0F1E"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="420" rx="14" fill="url(#g)"/>
+  <rect x="0" y="0" width="16" height="420" fill="#6366F1" opacity="0.9"/>
+  <circle cx="240" cy="95" r="78" fill="#6366F1" opacity="0.14"/>
+  <circle cx="95" cy="340" r="95" fill="#6366F1" opacity="0.10"/>
+  <rect x="34" y="34" width="110" height="26" rx="13" fill="#6366F1" opacity="0.22"/>
+  <text x="89" y="51" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#6366F1" letter-spacing="1.2">FOCUS</text>
+  <path d="M54 115 L150 115 M54 127 L115 127" stroke="#6366F1" stroke-width="4" stroke-linecap="round"/>
+  <foreignObject x="34" y="148" width="232" height="145">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Segoe UI, Arial, sans-serif; color:#FFFFFF; font-size:26px; font-weight:800; line-height:1.2;">Deep Work</div>
+  </foreignObject>
+  <line x1="34" y1="330" x2="266" y2="330" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+  <text x="34" y="358" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#CBD5E1">Cal Newport</text>
+  <text x="34" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#6366F1" letter-spacing="1">LIBRASPACE EDITION</text>
+</svg>

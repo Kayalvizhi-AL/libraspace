@@ -1,0 +1,46 @@
+{% extends "admin/layout.html" %}
+{% block title %}Notifications &amp; Announcements — Admin | LibraSpace{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 14px;">Publish New Announcement</h3>
+    <form method="post" action="{{ url_for('admin.announcements') }}" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-grid-2" style="margin-bottom:12px;">
+        <div>
+          <label class="form-label">Announcement Title *</label>
+          <input type="text" name="title" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">Target Audience</label>
+          <select name="audience" class="form-control">
+            <option value="ALL">All Users &amp; Staff</option>
+            <option value="USERS">Members / Students Only</option>
+            <option value="STAFF">Staff Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <textarea name="content" class="form-control" rows="3" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" data-loading-text="Publishing...">
+        <i class="fa-solid fa-paper-plane"></i> Publish &amp; Notify
+      </button>
+    </form>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px;">
+    {% for a in announcements_list %}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+          <h4 style="margin:0;">{{ a.title }}</h4>
+          <span class="badge badge-primary">{{ a.audience }}</span>
+        </div>
+        <p style="margin:0 0 8px; color:var(--text-secondary);">{{ a.content }}</p>
+        <small style="color:var(--text-muted);">Published by {{ a.author_name or 'Admin' }} on {{ a.created_at }}</small>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

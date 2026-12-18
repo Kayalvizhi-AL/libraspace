@@ -1,0 +1,70 @@
+{% extends "admin/layout.html" %}
+{% block title %}Return Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Return Management{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 14px;">Process Book Return</h3>
+    {% if active_borrows %}
+      <form method="post" action="{{ url_for('admin.returns') }}" class="form-grid-3" style="align-items:end;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div>
+          <label class="form-label">Active Borrow Record *</label>
+          <select name="borrow_id" class="form-control" required>
+            {% for b in active_borrows %}
+              <option value="{{ b.id }}">{{ b.borrow_code }} — {{ b.book_title }} ({{ b.user_name }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Book Condition</label>
+          <select name="book_condition" class="form-control">
+            <option value="GOOD">Good Condition</option>
+            <option value="DAMAGED">Damaged (Assesses Damage Fine)</option>
+            <option value="LOST">Lost (Deducts Stock &amp; Assesses Fine)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:10px; align-items:end;">
+          <div style="flex:1;">
+            <label class="form-label">Remarks</label>
+            <input type="text" name="remarks" class="form-control" placeholder="Optional" />
+          </div>
+          <button type="submit" class="btn btn-primary">Confirm Return</button>
+        </div>
+      </form>
+    {% else %}
+      <p style="margin:0; color:var(--text-secondary);">No books are currently checked out.</p>
+    {% endif %}
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Borrow Code</th>
+          <th>Member</th>
+          <th>Book</th>
+          <th>Condition</th>
+          <th>Overdue Days</th>
+          <th>Fine</th>
+          <th>Returned At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rr in return_history %}
+          <tr>
+            <td><code>{{ rr.borrow_code }}</code></td>
+            <td>{{ rr.user_name }}</td>
+            <td>{{ rr.book_title }}</td>
+            <td><span class="badge {% if rr.book_condition == 'GOOD' %}badge-success{% else %}badge-danger{% endif %}">{{ rr.book_condition }}</span></td>
+            <td>{{ rr.days_overdue }}</td>
+            <td>{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(rr.fine_generated or 0) }}</td>
+            <td>{{ rr.returned_at }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; padding:24px;">No return records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

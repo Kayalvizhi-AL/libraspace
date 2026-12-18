@@ -1,0 +1,108 @@
+{% extends "staff/layout.html" %}
+{% block title %}Staff Dashboard — LibraSpace{% endblock %}
+{% block page_title %}Staff Dashboard{% endblock %}
+
+{% block staff_content %}
+  <div style="margin-bottom:20px;">
+    <h1 style="margin:0 0 4px; font-size:1.55rem; font-weight:800;">Circulation Desk</h1>
+    <p style="margin:0; color:var(--text-secondary);">Manage daily book issues, returns, reservations, and member records.</p>
+  </div>
+
+  <!-- 3 Action Cards matching Mockup -->
+  <div class="form-grid-3" style="margin-bottom:24px;">
+    <a href="{{ url_for('staff.issue') }}" class="card" style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px;">
+      <span class="kpi-icon" style="width:54px; height:54px; font-size:1.4rem;"><i class="fa-solid fa-book-medical"></i></span>
+      <strong style="font-size:1.05rem;">Issue Book To Student</strong>
+      <span style="font-size:0.86rem; color:var(--text-secondary);">Scan ISBN/Barcode or approve borrow requests</span>
+    </a>
+
+    <a href="{{ url_for('staff.return_book') }}" class="card" style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px;">
+      <span class="kpi-icon" style="width:54px; height:54px; font-size:1.4rem; background:var(--success-bg); color:var(--success-text);"><i class="fa-solid fa-rotate-left"></i></span>
+      <strong style="font-size:1.05rem;">Return Book From Student</strong>
+      <span style="font-size:0.86rem; color:var(--text-secondary);">Check condition, compute fines &amp; restore stock</span>
+    </a>
+
+    <a href="{{ url_for('staff.reservations') }}" class="card" style="text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px;">
+      <span class="kpi-icon" style="width:54px; height:54px; font-size:1.4rem; background:var(--warning-bg); color:var(--warning-text);"><i class="fa-solid fa-calendar-check"></i></span>
+      <strong style="font-size:1.05rem;">View Reservations</strong>
+      <span style="font-size:0.86rem; color:var(--text-secondary);">{{ stats.open_reservations }} active reservation(s) in queue</span>
+    </a>
+  </div>
+
+  <div class="dashboard-grid-2">
+    <div class="card">
+      <h3 style="margin:0 0 14px;">Today&apos;s Activity</h3>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <span><i class="fa-solid fa-arrow-up-right-from-square" style="color:var(--primary);"></i> Books Issued Today</span>
+          <strong>{{ stats.today_issued }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <span><i class="fa-solid fa-rotate-left" style="color:var(--success);"></i> Books Returned Today</span>
+          <strong>{{ stats.today_returned }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <span><i class="fa-solid fa-calendar-days" style="color:var(--warning);"></i> Open Reservations</span>
+          <strong>{{ stats.open_reservations }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> Currently Overdue</span>
+          <strong style="color:var(--danger-text);">{{ stats.overdue_count }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(135deg, var(--primary-soft), var(--bg-surface));">
+      <i class="fa-solid fa-layer-group" style="font-size:2.6rem; color:var(--primary); margin-bottom:12px;"></i>
+      <h3 style="margin:0 0 6px;">Keep the Library Organized!</h3>
+      <p style="margin:0 0 14px; font-size:0.9rem; color:var(--text-secondary);">Quickly verify shelf availability, register new members, and track overdue fines.</p>
+      <div style="display:flex; gap:10px;">
+        <a href="{{ url_for('staff.books') }}" class="btn btn-primary btn-sm">Check Stock</a>
+        <a href="{{ url_for('staff.members') }}" class="btn btn-secondary btn-sm">Add Member</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Member Requests -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="margin:0;">Pending Borrow Requests ({{ stats.pending_requests }})</h3>
+      <a href="{{ url_for('staff.issue') }}" class="btn btn-secondary btn-sm">Open Issue Desk</a>
+    </div>
+    {% if pending_requests %}
+      <div class="table-wrap" style="box-shadow:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Member</th>
+              <th>Book</th>
+              <th>Avail.</th>
+              <th>Approve</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pr in pending_requests %}
+              <tr>
+                <td><code>{{ pr.borrow_code }}</code></td>
+                <td>{{ pr.user_name }} ({{ pr.member_code }})</td>
+                <td>{{ pr.book_title }}</td>
+                <td>{{ pr.available_quantity }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('staff.issue') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="action" value="approve" />
+                    <input type="hidden" name="borrow_id" value="{{ pr.id }}" />
+                    <button type="submit" class="btn btn-primary btn-sm">Approve &amp; Issue</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; color:var(--text-muted);">No pending member borrow requests right now.</p>
+    {% endif %}
+  </div>
+{% endblock %}

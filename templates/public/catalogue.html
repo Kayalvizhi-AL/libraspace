@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "components/book_card.html" import render_book_card %}
+
+{% block title %}Book Catalogue — LibraSpace{% endblock %}
+
+{% block layout %}
+  {% include "components/navbar.html" %}
+
+  <section class="section" style="padding-top:36px;">
+    <div class="container">
+      <div style="margin-bottom:24px;">
+        <h1 class="section-title" style="font-size:1.95rem;">Book Catalogue</h1>
+        <p class="section-desc">Find your next favourite book across {{ total_count }} matching title(s).</p>
+      </div>
+
+      <div class="catalogue-layout">
+        <!-- Left Categories & Availability Filter Panel -->
+        <aside class="filter-panel" aria-label="Catalogue Filters">
+          <h3 style="margin:0 0 12px; font-size:1rem;">Categories</h3>
+          <ul class="filter-list" style="margin-bottom:22px;">
+            <li>
+              <a
+                href="{{ url_for('public.catalogue', q=q, availability=availability, sort=sort) }}"
+                class="filter-link {% if not selected_category %}active{% endif %}"
+              >
+                <span>All Books</span>
+                <span>{{ total_all_books }}</span>
+              </a>
+            </li>
+            {% for cat in categories %}
+              <li>
+                <a
+                  href="{{ url_for('public.catalogue', category=cat.slug, q=q, availability=availability, sort=sort) }}"
+                  class="filter-link {% if selected_category == cat.slug %}active{% endif %}"
+                >
+                  <span>{{ cat.name }}</span>
+                  <span>{{ cat.book_count }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+
+          <h3 style="margin:0 0 10px; font-size:1rem;">Availability</h3>
+          <ul class="filter-list">
+            <li>
+              <a href="{{ url_for('public.catalogue', category=selected_category, q=q, sort=sort) }}" class="filter-link {% if not availability %}active{% endif %}">
+                <span>All Copies</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('public.catalogue', category=selected_category, q=q, availability='available', sort=sort) }}" class="filter-link {% if availability == 'available' %}active{% endif %}">
+                <span>Available Now</span>
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('public.catalogue', category=selected_category, q=q, availability='unavailable', sort=sort) }}" class="filter-link {% if availability == 'unavailable' %}active{% endif %}">
+                <span>Currently Out</span>
+              </a>
+            </li>
+          </ul>
+        </aside>
+
+        <!-- Main Search + Book Grid -->
+        <div>
+          <form method="get" action="{{ url_for('public.catalogue') }}" class="catalogue-toolbar">
+            {% if selected_category %}
+              <input type="hidden" name="category" value="{{ selected_category }}" />
+            {% endif %}
+            {% if availability %}
+              <input type="hidden" name="availability" value="{{ availability }}" />
+            {% endif %}
+
+            <div class="search-bar-inline">
+              <input
+                type="text"
+                name="q"
+                value="{{ q }}"
+                class="form-control"
+                placeholder="Search by title, author, or ISBN..."
+                aria-label="Search books"
+              />
+              <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label for="sortSelect" style="font-size:0.86rem; color:var(--text-secondary); font-weight:600;">Sort:</label>
+              <select id="sortSelect" name="sort" class="form-control" style="width:auto;" onchange="this.form.submit()">
+                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Recently Added</option>
+                <option value="title_asc" {% if sort == 'title_asc' %}selected{% endif %}>Title (A–Z)</option>
+                <option value="author_asc" {% if sort == 'author_asc' %}selected{% endif %}>Author (A–Z)</option>
+                <option value="available_desc" {% if sort == 'available_desc' %}selected{% endif %}>Most Available</option>
+              </select>
+            </div>
+          </form>
+
+          {% if books %}
+            <div class="books-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+              {% for book in books %}
+                {{ render_book_card(book) }}
+              {% endfor %}
+            </div>
+
+            {% if total_pages > 1 %}
+              <nav class="pagination" aria-label="Catalogue Pagination">
+                {% if page > 1 %}
+                  <a class="page-btn" href="{{ url_for('public.catalogue', page=page-1, q=q, category=selected_category, availability=availability, sort=sort) }}">&laquo; Prev</a>
+                {% endif %}
+                {% for p in range(1, total_pages + 1) %}
+                  <a class="page-btn {% if p == page %}active{% endif %}" href="{{ url_for('public.catalogue', page=p, q=q, category=selected_category, availability=availability, sort=sort) }}">{{ p }}</a>
+                {% endfor %}
+                {% if page < total_pages %}
+                  <a class="page-btn" href="{{ url_for('public.catalogue', page=page+1, q=q, category=selected_category, availability=availability, sort=sort) }}">Next &raquo;</a>
+                {% endif %}
+              </nav>
+            {% endif %}
+          {% else %}
+            <div class="empty-state">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <h3>No books matched your search</h3>
+              <p style="color:var(--text-secondary); margin-bottom:18px;">Try clearing filters or searching with a different title, author, or ISBN.</p>
+              <a href="{{ url_for('public.catalogue') }}" class="btn btn-primary btn-sm">Reset Filters</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% include "components/footer.html" %}
+{% endblock %}

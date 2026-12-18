@@ -1,0 +1,119 @@
+{% extends "admin/layout.html" %}
+{% block title %}Reports &amp; Analytics — Admin | LibraSpace{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 12px;">Export Library Reports (Excel &amp; PDF)</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_for('admin.export_report', fmt='excel', type='borrows') }}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-file-excel"></i> Borrowings (Excel)
+      </a>
+      <a href="{{ url_for('admin.export_report', fmt='pdf', type='borrows') }}" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-file-pdf"></i> Borrowings (PDF)
+      </a>
+      <a href="{{ url_for('admin.export_report', fmt='excel', type='books') }}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-file-excel"></i> Books Inventory (Excel)
+      </a>
+      <a href="{{ url_for('admin.export_report', fmt='pdf', type='books') }}" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-file-pdf"></i> Books Inventory (PDF)
+      </a>
+      <a href="{{ url_for('admin.export_report', fmt='excel', type='fines') }}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-file-excel"></i> Fines Report (Excel)
+      </a>
+      <a href="{{ url_for('admin.export_report', fmt='pdf', type='fines') }}" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-file-pdf"></i> Fines Report (PDF)
+      </a>
+    </div>
+  </div>
+
+  <div class="dashboard-grid-2">
+    <div class="card">
+      <h3 style="margin:0 0 14px;">12-Month Borrowing Trend</h3>
+      <canvas id="yearlyTrendChart" height="150"></canvas>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 14px;">Collection by Category</h3>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Titles</th>
+              <th>Copies</th>
+              <th>Total Borrows</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cs in category_stats %}
+              <tr>
+                <td><strong>{{ cs.name }}</strong></td>
+                <td>{{ cs.book_titles }}</td>
+                <td>{{ cs.total_copies }}</td>
+                <td>{{ cs.borrow_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 14px;">Top Borrowed Books</h3>
+    <div class="table-wrap" style="box-shadow:none;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Category</th>
+            <th>Available / Total</th>
+            <th>Borrows</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in most_borrowed %}
+            <tr>
+              <td><strong>{{ b.title }}</strong></td>
+              <td>{{ b.author }}</td>
+              <td>{{ b.category_name }}</td>
+              <td>{{ b.available_quantity }} / {{ b.total_quantity }}</td>
+              <td><span class="badge badge-primary">{{ b.borrow_count }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const labels = {{ monthly|map(attribute='label')|list|tojson }};
+    const counts = {{ monthly|map(attribute='borrow_count')|list|tojson }};
+    const ctx = document.getElementById("yearlyTrendChart");
+    if (ctx && window.Chart) {
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels.length ? labels : ["Current"],
+          datasets: [{
+            label: "Monthly Borrows",
+            data: counts.length ? counts : [0],
+            borderColor: "#5B4CE2",
+            backgroundColor: "rgba(91, 76, 226, 0.14)",
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

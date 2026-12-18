@@ -1,0 +1,206 @@
+{% extends "admin/layout.html" %}
+{% block title %}Admin Dashboard — LibraSpace{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block admin_content %}
+  <div style="margin-bottom:20px;">
+    <h1 style="margin:0 0 4px; font-size:1.55rem; font-weight:800;">Overview of Your Library System</h1>
+    <p style="margin:0; color:var(--text-secondary);">Real-time inventory, circulation, fines, and activity analytics.</p>
+  </div>
+
+  <!-- Primary KPI Grid (8 metrics) -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Total Books (Titles)</span>
+        <div class="kpi-value">{{ stats.total_books }}</div>
+        <small style="color:var(--text-muted);">{{ stats.total_copies }} total copies</small>
+      </div>
+      <div class="kpi-icon"><i class="fa-solid fa-book"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Available Copies</span>
+        <div class="kpi-value">{{ stats.available_copies }}</div>
+        <small style="color:var(--success-text);">Ready for issue</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--success-bg); color:var(--success-text);"><i class="fa-solid fa-circle-check"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Registered Users</span>
+        <div class="kpi-value">{{ stats.total_users }}</div>
+        <small style="color:var(--text-muted);">{{ stats.total_staff }} staff members</small>
+      </div>
+      <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Issued / Overdue</span>
+        <div class="kpi-value">{{ stats.issued_books }}</div>
+        <small style="color:var(--danger-text);">{{ stats.overdue_books }} overdue</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--warning-bg); color:var(--warning-text);"><i class="fa-solid fa-hand-holding-hand"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Active Reservations</span>
+        <div class="kpi-value">{{ stats.reservations }}</div>
+        <small style="color:var(--text-muted);">Waiting or Ready</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--info-bg); color:var(--info-text);"><i class="fa-solid fa-calendar-check"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Unpaid Fines</span>
+        <div class="kpi-value">{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(stats.unpaid_fines or 0) }}</div>
+        <small style="color:var(--text-muted);">Collected: {{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(stats.collected_fines or 0) }}</small>
+      </div>
+      <div class="kpi-icon" style="background:var(--danger-bg); color:var(--danger-text);"><i class="fa-solid fa-coins"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Staff Team</span>
+        <div class="kpi-value">{{ stats.total_staff }}</div>
+        <small style="color:var(--text-muted);">Active librarians</small>
+      </div>
+      <div class="kpi-icon"><i class="fa-solid fa-id-badge"></i></div>
+    </div>
+
+    <div class="kpi-card">
+      <div>
+        <span class="kpi-label">Quick Actions</span>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <a href="{{ url_for('admin.books') }}" class="btn btn-primary btn-sm">+ Book</a>
+          <a href="{{ url_for('admin.reports') }}" class="btn btn-secondary btn-sm">Reports</a>
+        </div>
+      </div>
+      <div class="kpi-icon"><i class="fa-solid fa-bolt"></i></div>
+    </div>
+  </div>
+
+  <!-- Charts Row (Monthly Analytics + Donut Library Statistics matching Mockup) -->
+  <div class="dashboard-grid-2">
+    <div class="card">
+      <h3 style="margin:0 0 14px;">Monthly Borrowing Analytics</h3>
+      <canvas id="monthlyBorrowChart" height="135"></canvas>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 14px;">Library Statistics</h3>
+      <canvas id="libraryDonutChart" height="195"></canvas>
+    </div>
+  </div>
+
+  <!-- Recent Activity & Most Borrowed Books -->
+  <div class="dashboard-grid-2">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Recent Activity</h3>
+        <a href="{{ url_for('admin.logs') }}" class="btn btn-secondary btn-sm">All Logs</a>
+      </div>
+      {% if recent_logs %}
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          {% for log in recent_logs %}
+            <div style="display:flex; justify-content:space-between; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+              <div>
+                <strong style="font-size:0.9rem;">{{ log.action }}</strong>
+                <p style="margin:2px 0 0; font-size:0.84rem; color:var(--text-secondary);">{{ log.description }}</p>
+              </div>
+              <span style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap;">{{ log.created_at }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--text-muted);">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Most Borrowed Books</h3>
+        <a href="{{ url_for('admin.books') }}" class="btn btn-secondary btn-sm">Manage Books</a>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        {% for b in most_borrowed %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--border);">
+            <div>
+              <strong style="font-size:0.92rem;">{{ b.title }}</strong>
+              <div style="font-size:0.8rem; color:var(--text-secondary);">{{ b.author }} &middot; {{ b.category_name }}</div>
+            </div>
+            <span class="badge badge-primary">{{ b.borrow_count }} borrows</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const monthlyLabels = {{ monthly|map(attribute='label')|list|tojson }};
+    const monthlyBorrows = {{ monthly|map(attribute='borrow_count')|list|tojson }};
+    const monthlyReturns = {{ monthly|map(attribute='return_count')|list|tojson }};
+
+    const barCtx = document.getElementById("monthlyBorrowChart");
+    if (barCtx && window.Chart) {
+      new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: monthlyLabels.length ? monthlyLabels : ["No Data Yet"],
+          datasets: [
+            {
+              label: "Borrows",
+              data: monthlyBorrows.length ? monthlyBorrows : [0],
+              backgroundColor: "#5B4CE2",
+              borderRadius: 6
+            },
+            {
+              label: "Returns",
+              data: monthlyReturns.length ? monthlyReturns : [0],
+              backgroundColor: "#10B981",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    const donutCtx = document.getElementById("libraryDonutChart");
+    if (donutCtx && window.Chart) {
+      new Chart(donutCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["Available Copies", "Issued Copies", "Reserved"],
+          datasets: [{
+            data: [
+              {{ stats.available_copies or 0 }},
+              {{ stats.issued_books or 0 }},
+              {{ stats.reservations or 0 }}
+            ],
+            backgroundColor: ["#10B981", "#3B82F6", "#5B4CE2"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          cutout: "66%",
+          plugins: { legend: { position: "bottom" } }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

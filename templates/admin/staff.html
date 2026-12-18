@@ -1,0 +1,78 @@
+{% extends "admin/layout.html" %}
+{% block title %}Staff Management — Admin | LibraSpace{% endblock %}
+{% block page_title %}Staff Management{% endblock %}
+
+{% block admin_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 14px;">Create Authorized Staff Account</h3>
+    <form method="post" action="{{ url_for('admin.staff') }}" data-loading>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="create" />
+      <div class="form-grid-3" style="margin-bottom:14px;">
+        <div>
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="full_name" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">Email Address *</label>
+          <input type="email" name="email" class="form-control" required />
+        </div>
+        <div>
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Initial Password *</label>
+          <input type="password" name="password" class="form-control" minlength="8" required />
+        </div>
+        <div>
+          <label class="form-label">Department</label>
+          <input type="text" name="department" class="form-control" value="Circulation" />
+        </div>
+        <div>
+          <label class="form-label">Designation</label>
+          <input type="text" name="designation" class="form-control" value="Library Staff" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" data-loading-text="Creating...">
+        <i class="fa-solid fa-user-plus"></i> Create Staff Account
+      </button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Staff Member</th>
+          <th>Employee Code</th>
+          <th>Department &amp; Role</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff_list %}
+          <tr>
+            <td><strong>{{ s.full_name }}</strong><br /><small style="color:var(--text-secondary);">{{ s.email }}</small></td>
+            <td><code>{{ s.employee_code or s.member_code }}</code></td>
+            <td>{{ s.department or 'Circulation' }} &middot; {{ s.designation or 'Staff' }}</td>
+            <td>{% if s.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-danger">Inactive</span>{% endif %}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin.staff') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="action" value="toggle" />
+                <input type="hidden" name="user_id" value="{{ s.user_id }}" />
+                <button type="submit" class="btn btn-secondary btn-sm" data-confirm="Toggle active status for {{ s.full_name }}?">
+                  {% if s.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; padding:24px;">No staff accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

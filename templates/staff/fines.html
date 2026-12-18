@@ -1,0 +1,85 @@
+{% extends "staff/layout.html" %}
+{% block title %}Overdue &amp; Fines — Staff | LibraSpace{% endblock %}
+{% block page_title %}Overdue Books &amp; Fine Calculation{% endblock %}
+
+{% block staff_content %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin:0 0 12px;">Currently Overdue Books (Rate: {{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(fine_per_day) }}/day)</h3>
+    {% if overdue_list %}
+      <div class="table-wrap" style="box-shadow:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Borrow Code</th>
+              <th>Member</th>
+              <th>Book</th>
+              <th>Due Date</th>
+              <th>Overdue Days</th>
+              <th>Estimated Fine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in overdue_list %}
+              <tr>
+                <td><code>{{ o.borrow_code }}</code></td>
+                <td><strong>{{ o.user_name }}</strong><br /><small>{{ o.phone or o.member_code }}</small></td>
+                <td>{{ o.book_title }}</td>
+                <td>{{ o.due_date }}</td>
+                <td><span class="badge badge-danger">{{ o.overdue_days }} day(s)</span></td>
+                <td><strong>{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(o.estimated_fine) }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; color:var(--text-muted);">No overdue books at the moment.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px;">Assessed Fines (Desk Payment Collection)</h3>
+    <div class="table-wrap" style="box-shadow:none;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Book / Borrow</th>
+            <th>Reason</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Collect</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in fines_list %}
+            <tr>
+              <td><strong>{{ f.user_name }}</strong><br /><small>{{ f.member_code }}</small></td>
+              <td><code>{{ f.borrow_code }}</code><br /><small>{{ f.book_title }}</small></td>
+              <td>{{ f.reason }}</td>
+              <td><strong>{{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(f.amount) }}</strong></td>
+              <td>
+                {% if f.status == 'PAID' %}<span class="badge badge-success">Paid</span>
+                {% elif f.status == 'WAIVED' %}<span class="badge badge-info">Waived</span>
+                {% else %}<span class="badge badge-danger">{{ f.status }}</span>{% endif %}
+              </td>
+              <td>
+                {% if f.status in ['UNPAID', 'PARTIAL'] %}
+                  <form method="post" action="{{ url_for('staff.fines') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="fine_id" value="{{ f.id }}" />
+                    <button type="submit" class="btn btn-primary btn-sm">Collect Payment</button>
+                  </form>
+                {% else %}
+                  <span style="color:var(--text-muted);">Settled</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center; padding:24px;">No assessed fines found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

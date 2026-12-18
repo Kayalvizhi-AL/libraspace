@@ -1,0 +1,43 @@
+{% extends "staff/layout.html" %}
+{% block title %}Borrowing History — Staff | LibraSpace{% endblock %}
+{% block page_title %}Circulation &amp; Borrowing History{% endblock %}
+
+{% block staff_content %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Member</th>
+          <th>Book</th>
+          <th>Issue / Due / Return</th>
+          <th>Status</th>
+          <th>Condition / Fine</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history_list %}
+          <tr>
+            <td><code>{{ h.borrow_code }}</code></td>
+            <td><strong>{{ h.user_name }}</strong><br /><small>{{ h.member_code }}</small></td>
+            <td><strong>{{ h.book_title }}</strong><br /><small>{{ h.isbn }}</small></td>
+            <td>
+              <small>Issued: {{ h.issue_date or 'Pending' }}</small><br />
+              <small>Due: {{ h.due_date or '—' }}</small><br />
+              <small>Returned: {{ h.return_date or '—' }}</small>
+            </td>
+            <td><span class="badge badge-primary">{{ h.status }}</span></td>
+            <td>
+              {{ h.book_condition or '—' }}
+              {% if h.fine_generated and h.fine_generated > 0 %}
+                <br /><small style="color:var(--danger-text);">Fine: {{ site_settings.get('currency_symbol', '₹') }}{{ '%.2f'|format(h.fine_generated) }}</small>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; padding:24px;">No circulation history yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

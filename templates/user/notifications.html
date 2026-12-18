@@ -1,0 +1,56 @@
+{% extends "user/layout.html" %}
+{% block title %}Notifications — LibraSpace{% endblock %}
+{% block page_title %}Notifications &amp; Reminders{% endblock %}
+
+{% block user_content %}
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+    <h2 style="margin:0; font-size:1.3rem;">Your Alerts</h2>
+    <form method="post" action="{{ url_for('user.notifications', category=selected_category) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="read_all" />
+      <input type="hidden" name="category" value="{{ selected_category }}" />
+      <button type="submit" class="btn btn-secondary btn-sm">Mark All as Read</button>
+    </form>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+    {% set categories = ['BORROW', 'DUE_REMINDER', 'RESERVATION', 'FINE', 'ANNOUNCEMENT', 'SYSTEM'] %}
+    <a href="{{ url_for('user.notifications') }}" class="btn btn-sm {% if not selected_category %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+    {% for category in categories %}
+      <a href="{{ url_for('user.notifications', category=category) }}" class="btn btn-sm {% if selected_category|upper == category %}btn-primary{% else %}btn-secondary{% endif %}">{{ category|replace('_', ' ')|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    {% for n in notifications_list %}
+      <div class="card" style="{% if not n.is_read %}border-left:4px solid var(--primary);{% endif %}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <span class="badge badge-primary">{{ n.category }}</span>
+              {% if not n.is_read %}<span class="badge badge-warning">New</span>{% endif %}
+            </div>
+            <h4 style="margin:0 0 4px;">{{ n.title }}</h4>
+            <p style="margin:0; color:var(--text-secondary); font-size:0.92rem;">{{ n.message }}</p>
+            <small style="color:var(--text-muted);">{{ n.created_at }}</small>
+          </div>
+          {% if not n.is_read %}
+            <form method="post" action="{{ url_for('user.notifications') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="action" value="read_one" />
+              <input type="hidden" name="category" value="{{ selected_category }}" />
+              <input type="hidden" name="notification_id" value="{{ n.id }}" />
+              <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <i class="fa-regular fa-bell"></i>
+        <h3>No notifications yet</h3>
+        <p style="color:var(--text-secondary);">Borrowing confirmations, due-date reminders, and announcements appear here.</p>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

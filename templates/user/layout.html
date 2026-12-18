@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block layout %}
+<div class="dashboard-shell">
+  <aside class="sidebar" id="dashboardSidebar" aria-label="Student Navigation">
+    <a href="{{ url_for('public.landing') }}" class="brand-logo" style="color:#fff; padding:4px 8px;">
+      <span class="brand-icon"><i class="fa-solid fa-book-open"></i></span>
+      <span>LibraSpace</span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('user.dashboard') }}" class="sidebar-link {% if request.endpoint == 'user.dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high"></i> Dashboard
+      </a>
+      <a href="{{ url_for('public.catalogue') }}" class="sidebar-link">
+        <i class="fa-solid fa-book"></i> Browse Books
+      </a>
+      <a href="{{ url_for('user.my_books') }}" class="sidebar-link {% if request.endpoint == 'user.my_books' %}active{% endif %}">
+        <i class="fa-solid fa-book-reader"></i> My Books
+      </a>
+      <a href="{{ url_for('user.reservations') }}" class="sidebar-link {% if request.endpoint == 'user.reservations' %}active{% endif %}">
+        <i class="fa-solid fa-calendar-check"></i> Reservations
+      </a>
+      <a href="{{ url_for('user.wishlist') }}" class="sidebar-link {% if request.endpoint == 'user.wishlist' %}active{% endif %}">
+        <i class="fa-regular fa-bookmark"></i> Wishlist
+      </a>
+      <a href="{{ url_for('user.notifications') }}" class="sidebar-link {% if request.endpoint == 'user.notifications' %}active{% endif %}">
+        <i class="fa-regular fa-bell"></i> Notifications
+      </a>
+      <a href="{{ url_for('user.profile') }}" class="sidebar-link {% if request.endpoint == 'user.profile' %}active{% endif %}">
+        <i class="fa-regular fa-user"></i> Profile
+      </a>
+    </nav>
+
+    <form method="post" action="{{ url_for('auth.logout') }}" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="sidebar-link" style="width:100%; border:none; background:transparent; cursor:pointer; text-align:left;">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </form>
+  </aside>
+
+  <div class="dashboard-main">
+    <header class="dashboard-topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Sidebar">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          <strong style="font-size:1.1rem;">{% block page_title %}Student Dashboard{% endblock %}</strong>
+          <span class="badge badge-success" style="margin-left:8px;">{{ user.member_code }}</span>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a href="{{ url_for('user.notifications') }}" class="btn btn-secondary btn-sm" title="Notifications">
+          <i class="fa-regular fa-bell"></i>
+          {% if unread_notification_count %}
+            <span class="badge badge-danger" style="margin-left:4px;">{{ unread_notification_count }}</span>
+          {% endif %}
+        </a>
+        <button type="button" class="theme-toggle theme-toggle-surface" data-theme-toggle aria-label="Toggle Theme">
+          <i data-theme-icon class="fa-solid fa-moon"></i>
+        </button>
+        <span style="font-size:0.9rem; font-weight:600;">Welcome, {{ user.full_name }}</span>
+      </div>
+    </header>
+
+    <main class="dashboard-content">
+      {% block user_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

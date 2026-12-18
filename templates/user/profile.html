@@ -1,0 +1,63 @@
+{% extends "user/layout.html" %}
+{% block title %}My Profile — LibraSpace{% endblock %}
+{% block page_title %}Profile &amp; Security{% endblock %}
+
+{% block user_content %}
+  <div class="dashboard-grid-2">
+    <!-- Profile Summary & Edit Card (Matching Mockup) -->
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+        <div class="kpi-icon" style="width:64px; height:64px; font-size:1.75rem; border-radius:50%;">
+          <i class="fa-solid fa-user-graduate"></i>
+        </div>
+        <div>
+          <h2 style="margin:0 0 2px;">{{ user.full_name }}</h2>
+          <p style="margin:0 0 6px; color:var(--text-secondary);">{{ user.email }}</p>
+          <span class="badge badge-primary">{{ user.role }}</span>
+          <span class="badge badge-success">{{ user.member_code }}</span>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('user.profile') }}" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="update_profile" />
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" value="{{ user.full_name }}" class="form-control" required minlength="2" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" name="phone" value="{{ user.phone or '' }}" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Member Since</label>
+          <input type="text" value="{{ user.created_at }}" class="form-control" disabled />
+        </div>
+        <button type="submit" class="btn btn-primary" data-loading-text="Saving...">Save Profile</button>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card">
+      <h3 style="margin:0 0 14px;">Change Password</h3>
+      <form method="post" action="{{ url_for('user.profile') }}" data-loading>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="action" value="change_password" />
+
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" name="new_password" class="form-control" minlength="8" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-primary" data-loading-text="Updating...">Update Password</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}
